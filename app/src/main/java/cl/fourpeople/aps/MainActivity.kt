@@ -149,8 +149,9 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        // Administrativo y Jefatura entran a su propia pantalla.
-                    } else if (sesionIniciada && perfilActual == "TI / Admin") {
+                        // Los perfiles técnicos entran a auditoría; sus permisos determinan
+                        // si también pueden administrar cuentas o gestionar incidentes.
+                    } else if (sesionIniciada && perfilActual in listOf("Administrador del sistema", "TI / Ciberseguridad")) {
                         PantallaAuditoria(onRestaurado = {
                             sesionIniciada = false
                             SesionLocal.limpiar(applicationContext)
@@ -346,10 +347,12 @@ private fun PantallaLogin(onIngresar: (String, String) -> Unit) {
                 fontWeight = FontWeight.SemiBold
             )
 
-            // Perfiles: estos nombres también se usan para comprobar permisos.
+            // Los nombres deben coincidir con AccesoCuentas.rolTexto: seleccionar un perfil
+            // en el login no cambia los permisos guardados de la cuenta.
             listOf(
                 listOf("Funcionario", "Administrativo"),
-                listOf("Jefatura", "TI / Admin")
+                listOf("Jefatura", "Recursos Humanos"),
+                listOf("Administrador del sistema", "TI / Ciberseguridad")
             ).forEach { fila ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

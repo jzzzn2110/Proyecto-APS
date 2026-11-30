@@ -136,22 +136,7 @@ object DatosSolicitudes {
         if (!File(contexto.filesDir, "solicitudes_funcionario.json").exists()) guardar(contexto, estado)
     }
 
-    suspend fun enviar(contexto: Context, solicitud: SolicitudFuncionario) {
-        bloqueo.withLock {
-            ControlAcceso.exigir(contexto, "solicitudes.propias", propio = true)
-            // Una solicitud nueva debe estar en revisión, tener un ID único y cumplir las reglas de fechas y saldo.
-            require(solicitud.estado == EstadoSolicitud.EN_REVISION)
-            require(estado.solicitudes.none { it.id == solicitud.id })
-            ReglasSolicitudes.validar(solicitud, estado.solicitudes)
-            val evento = AuditoriaLocal.evento(contexto, solicitud.id, solicitud.tipo.texto, "Solicitó")
-            val siguiente = estado.copy(solicitudes = listOf(solicitud) + estado.solicitudes,
-                auditoria = estado.auditoria + evento)
-            // Actualiza el estado visible después de guardar correctamente en el teléfono.
-            repository(contexto).insertar(solicitud)
-            guardar(contexto, siguiente)
-            estado = siguiente
-        }
-    }
+    suspend fun enviar(contexto:Context,solicitud:SolicitudFuncionario) = repository(contexto).enviar(contexto,solicitud)
 
     // Conserva los identificadores leídos para que no vuelvan a aparecer como avisos nuevos al reiniciar.
     suspend fun marcarLeidos(contexto: Context, ids: Set<String>) {
@@ -163,68 +148,12 @@ object DatosSolicitudes {
     }
 
     // Permite que Jefatura apruebe o rechace una solicitud pendiente.
-    suspend fun resolver(
-        contexto: Context,
-        perfil: String,
-        id: String,
-        aprobar: Boolean,
-        respuesta: String
-    ) {
-        // Comprueba el permiso antes de modificar los datos.
-        ControlAcceso.exigir(contexto, "solicitudes.resolver", expediente = true)
-        require(perfil == "Jefatura") {
-            "Solo Jefatura puede resolver solicitudes."
-        }
-
-        val respuestaLimpia = respuesta.trim()
-
-        // Tanto la aprobación como el rechazo necesitan una respuesta.
-        require(respuestaLimpia.length in 10..500) {
-            "La respuesta debe tener entre 10 y 500 caracteres."
-        }
-
-        // Evita que dos operaciones cambien las solicitudes al mismo tiempo.
-        bloqueo.withLock {
-            val original = estado.solicitudes.firstOrNull {
-                it.id == id
-            } ?: throw IllegalArgumentException("La solicitud no existe.")
-
-            // Una solicitud resuelta no se puede resolver otra vez.
-            require(original.estado == EstadoSolicitud.EN_REVISION) {
-                "La solicitud ya fue resuelta."
-            }
-
-            // Cambia únicamente la solicitud seleccionada.
-            val actualizadas = estado.solicitudes.map { solicitud ->
-                if (solicitud.id != id) {
-                    solicitud
-                } else {
-                    solicitud.copy(
-                        estado = if (aprobar) {
-                            EstadoSolicitud.APROBADA
-                        } else {
-                            EstadoSolicitud.RECHAZADA
-                        },
-                        respuesta = respuestaLimpia,
-
-                        revisadaPor = requireNotNull(ControlAcceso.perfil(contexto)).usuario,
-                        revisadaEn = java.time.LocalDateTime.now().toString()
-                    )
-                }
-            }
-
-            val evento = AuditoriaLocal.evento(contexto, original.id, original.tipo.texto,
-                if (aprobar) "Aprobó solicitud" else "Rechazó solicitud", detalle = respuestaLimpia)
-            val siguiente = estado.copy(solicitudes = actualizadas, auditoria = estado.auditoria + evento)
-
-            // Primero guarda en el teléfono y luego actualiza la pantalla.
-            repository(contexto).actualizar(actualizadas.first { it.id == id })
-            guardar(contexto, siguiente)
-            estado = siguiente
-
-            // El saldo se calcula con ReglasSolicitudes.
-            // Aprobar mantiene los días reservados; rechazar los libera.
-        }
+    suspend fun resolver(contexto:Context,perfil:String,id:String,aprobar:Boolean,respuesta:String) = repository(contexto).resolver(contexto,perfil,id,aprobar,respuesta)
+    // El Repository coordina el bloqueo. Primero confirma el archivo atómico y luego
+    // actualiza el estado que consumen el respaldo y las vistas heredadas.
+    internal suspend fun publicar(contexto:Context,siguiente:EstadoTramites) {
+        guardar(contexto,siguiente)
+        estado=siguiente
     }
     private suspend fun guardar(contexto: Context, datos: EstadoTramites) {
         withContext(Dispatchers.IO) {

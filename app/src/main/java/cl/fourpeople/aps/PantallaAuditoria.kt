@@ -159,7 +159,8 @@ private fun ContenidoAuditoria(onSalir: () -> Unit, onIncidentes: () -> Unit,
                 Column(Modifier.weight(1f)) {
                     Text(if (seleccionHistorial != null) "Historial del documento" else if (seleccionBajas) "Bajas documentales" else "Auditoría",
                         fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    if (seleccionHistorial == null && !seleccionBajas) Text("${ControlAcceso.perfil(contexto)?.nombre.orEmpty()} · TI / Administrador", color = Color(0xFF566861), fontSize = 13.sp)
+                    // Muestra el rol real para distinguir administración del sistema y soporte TI.
+                    if (seleccionHistorial == null && !seleccionBajas) Text("${ControlAcceso.perfil(contexto)?.nombre.orEmpty()} · ${ControlAcceso.perfil(contexto)?.let { AccesoCuentas.rolTexto(it.rol) }.orEmpty()}", color = Color(0xFF566861), fontSize = 13.sp)
                 }
                 if (seleccionHistorial == null && !seleccionBajas) TextButton(onClick = onSalir) { Text("Salir") }
             }

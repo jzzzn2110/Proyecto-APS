@@ -36,6 +36,8 @@ fun PantallaNuevaSolicitud(onVolver: () -> Unit, onEnviada: (String) -> Unit) {
         return
     }
 
+    // La pantalla envía eventos al ViewModel; el Repository valida y escribe en Room.
+    val vm = recordarSolicitudesViewModel()
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
     val formato = remember { DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT) }
@@ -210,7 +212,7 @@ fun PantallaNuevaSolicitud(onVolver: () -> Unit, onEnviada: (String) -> Unit) {
                                 )
                                 // Completa el envío aunque se recree la pantalla y deja el adjunto asociado a la solicitud guardada.
                                 withContext(NonCancellable) {
-                                    DatosSolicitudes.enviar(contexto.applicationContext, nueva)
+                                    vm.enviar(nueva)
                                     archivoUri = ""
                                 }
                                 // Entrega el ID guardado para abrir la confirmación de esta solicitud.

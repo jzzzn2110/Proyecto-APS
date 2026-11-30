@@ -22,7 +22,7 @@ object RespaldoLocal {
     private const val PENDIENTE = "restauracion_pendiente"
 
     private fun eventoRespaldo(actor: PerfilUsuario, accion: String) = EventoAuditoria(
-        usuario = actor.usuario, rol = "TI / Admin", entidadId = "RESPALDO-APS", entidad = "Respaldo completo",
+        usuario = actor.usuario, rol = AccesoCuentas.rolTexto(actor.rol), entidadId = "RESPALDO-APS", entidad = "Respaldo completo",
         accion = accion, centro = "Nivel central", categoria = "Respaldo", titular = actor.nombre, run = "")
 
     private fun hash(archivo: File): String {
@@ -136,7 +136,9 @@ object RespaldoLocal {
         val idsAuditoria = (AuditoriaLocal.leer(raices.getValue(nombres[0]).optJSONArray("auditoria")) + solicitudes.auditoria + seguridad.auditoria + usuarios.auditoria).map { it.id }.toSet()
         require(seguridad.bloqueadas.all { it in cuentas } && seguridad.incidentes.all { it.usuario in cuentas && idsAuditoria.containsAll(it.eventosIds) }) { "El respaldo contiene referencias de seguridad incompletas." }
         require(CodecAdministracion.leer(raices.getValue(nombres[0]).optJSONObject("administracion")).expediente.usuario in cuentas) { "Falta la cuenta del titular del expediente." }
-        require(usuarios.usuarios.any { it.activa && it.usuario !in seguridad.bloqueadas && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos }) { "El respaldo no conserva una cuenta activa de administración." }
+        // Un respaldo debe conservar una cuenta que pueda administrar usuarios;
+        // el perfil TI de soporte ya no hereda esa capacidad.
+        require(usuarios.usuarios.any { it.activa && it.usuario !in seguridad.bloqueadas && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos }) { "El respaldo no conserva una cuenta activa de administración." }
         raices.forEach { (nombre, raiz) ->
             referencias(raiz) { dato, clave ->
                 val archivo = nombreAdjunto(dato.getString(clave))

@@ -61,7 +61,9 @@ fun PantallaJefatura(
     }
 
     // Usa las solicitudes compartidas con el funcionario.
-    val solicitudes = DatosSolicitudes.estado.solicitudes
+    // La pantalla envía eventos al ViewModel; el Repository valida y escribe en Room.
+    val vm = recordarSolicitudesViewModel()
+    val solicitudes by vm.solicitudes.collectAsState()
     val solicitud = solicitudes.firstOrNull {
         it.id == seleccion
     }
@@ -78,8 +80,7 @@ fun PantallaJefatura(
             try {
                 // Completa el guardado si se recrea la pantalla.
                 withContext(NonCancellable) {
-                    DatosSolicitudes.resolver(
-                        contexto = contexto,
+                    vm.resolver(
                         perfil = perfil,
                         id = original.id,
                         aprobar = aprobar,

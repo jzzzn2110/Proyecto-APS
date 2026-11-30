@@ -36,9 +36,13 @@ object AccesoCuentas {
         RolUsuario.FUNCIONARIO -> "Funcionario"
         RolUsuario.ADMINISTRATIVO -> "Administrativo"
         RolUsuario.JEFATURA -> "Jefatura"
-        RolUsuario.TI -> "TI / Admin"
+        RolUsuario.RRHH -> "Recursos Humanos"
+        RolUsuario.ADMIN_SISTEMA -> "Administrador del sistema"
+        RolUsuario.TI -> "TI / Ciberseguridad"
     }
 
+    // Autentica la cuenta dentro del perfil elegido y después verifica su bloqueo.
+    // Elegir otro perfil en la pantalla no permite asumir un rol distinto.
     fun errorIngreso(usuario: String, clave: String, rol: String, bloqueadas: Set<String>): String? {
         if (usuario.isBlank() || clave.isBlank()) return "Completa el usuario y la contraseña."
         val cuenta = PerfilesCompartidos.perfiles.firstOrNull {

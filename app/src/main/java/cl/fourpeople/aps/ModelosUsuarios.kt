@@ -12,6 +12,11 @@ data class EstadoUsuarios(
 
 object PermisosUsuario {
     val nombres = linkedMapOf(
+        "documentos.cargar" to "Cargar documentos del expediente asignado",
+        "documentos.sensibles" to "Acceso sensible RR. HH. expresamente autorizado",
+        "documentos.historial" to "Consultar cambios documentales autorizados",
+        "expedientes.validar" to "Aprobar cambios oficiales del expediente",
+        "expedientes.todos" to "Alcance institucional RR. HH.",
         "documentos.propios" to "Consultar y cargar documentos propios",
         "solicitudes.propias" to "Consultar y enviar solicitudes propias",
         "expedientes.leer" to "Ver expedientes de su centro",
@@ -29,11 +34,15 @@ object PermisosUsuario {
     )
     fun disponibles(rol: RolUsuario): Set<String> = when (rol) {
         RolUsuario.FUNCIONARIO -> setOf("documentos.propios", "solicitudes.propias", "documentos.descargar")
-        RolUsuario.ADMINISTRATIVO -> setOf("expedientes.leer", "documentos.revisar", "expedientes.editar", "documentos.baja", "documentos.descargar")
+        RolUsuario.ADMINISTRATIVO -> setOf("documentos.cargar", "expedientes.leer", "documentos.revisar", "expedientes.editar", "documentos.baja", "documentos.descargar", "documentos.historial")
         RolUsuario.JEFATURA -> setOf("expedientes.leer", "solicitudes.resolver")
-        RolUsuario.TI -> setOf("auditoria.leer", "incidentes.gestionar", "usuarios.gestionar", "saldos.configurar", "respaldo.crear", "respaldo.restaurar")
+        RolUsuario.RRHH -> setOf("expedientes.validar", "documentos.cargar", "documentos.sensibles", "expedientes.leer", "expedientes.todos", "documentos.revisar", "expedientes.editar", "documentos.baja", "documentos.descargar", "documentos.historial", "solicitudes.resolver")
+        RolUsuario.ADMIN_SISTEMA -> setOf("auditoria.leer", "incidentes.gestionar", "usuarios.gestionar", "saldos.configurar", "respaldo.crear", "respaldo.restaurar")
+        RolUsuario.TI -> setOf("auditoria.leer", "incidentes.gestionar")
     }
-    fun predeterminados(rol: RolUsuario) = disponibles(rol) - "documentos.descargar"
+    // Descargar archivos y consultar categorías sensibles requieren asignación expresa,
+    // incluso cuando el rol admite esos permisos.
+    fun predeterminados(rol: RolUsuario) = disponibles(rol) - setOf("documentos.descargar", "documentos.sensibles")
     val centros = listOf("CESFAM Norte", "CESFAM Sur", "CECOSF Centro", "Nivel central")
 
     fun validar(cuenta: PerfilUsuario) {
@@ -46,6 +55,6 @@ object PermisosUsuario {
 
     fun permite(cuenta: PerfilUsuario?, permiso: String, bloqueadas: Set<String>, centro: String? = null,
                 propietario: String? = null): Boolean = cuenta != null && cuenta.activa && cuenta.usuario !in bloqueadas &&
-        permiso in cuenta.permisos && (centro == null || cuenta.centro == centro) &&
+        permiso in cuenta.permisos && (centro == null || cuenta.centro == centro || (cuenta.rol == RolUsuario.RRHH && "expedientes.todos" in cuenta.permisos)) &&
         (propietario == null || cuenta.usuario == propietario)
 }

@@ -180,7 +180,7 @@ class CircuitoCompletoTest {
             pasos += "Funcionario consultó la respuesta aprobada"
             salirFuncionario()
 
-            entrar("d.herrera", "TI / Admin")
+            entrar("d.herrera", "Administrador del sistema")
             regla.onNodeWithText("Funcionario, RUN o documento").performTextInput(nombre)
             val eventos = FiltroAuditoria(busqueda = nombre, periodo = "Todo el historial").aplicar(AuditoriaLocal.eventos)
             assertTrue(eventos.map { it.accion }.containsAll(listOf("Cargó", "Rechazó", "Modificó", "Validó", "Vio")))

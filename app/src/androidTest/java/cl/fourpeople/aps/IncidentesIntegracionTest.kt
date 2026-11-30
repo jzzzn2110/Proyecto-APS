@@ -30,12 +30,12 @@ class IncidentesIntegracionTest {
                 DatosSeguridad.crear(contexto, "Acceso inusual", "Consulta bajo investigación", "c.rojas", PrioridadIncidente.ALTA, setOf(evento.id))
                 fail("Funcionario no debe crear incidentes")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(contexto, "c.rojas", "TI / Admin")
+            SesionLocal.guardar(contexto, "c.rojas", "Administrador del sistema")
             try {
                 DatosSeguridad.crear(contexto, "Acceso inusual", "Consulta bajo investigación", "c.rojas", PrioridadIncidente.ALTA, setOf(evento.id))
                 fail("Cambiar solo el nombre del rol no debe autorizar")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(contexto, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(contexto, "d.herrera", "Administrador del sistema")
             val id = DatosSeguridad.crear(contexto, "Acceso inusual", "Consulta bajo investigación", "c.rojas", PrioridadIncidente.ALTA, setOf(evento.id))
             val original = DatosSeguridad.estado.incidentes.single()
             DatosSeguridad.cambiarEstado(contexto, original, EstadoIncidente.EN_REVISION, "Revisión de eventos iniciada")

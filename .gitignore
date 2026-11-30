@@ -16,3 +16,15 @@ local.properties
 /.kotlin/
 /.idea/
 **/build/
+# Material de firma y artefactos locales de entrega
+/firma-local.properties
+*.jks
+*.keystore
+*.p12
+/entrega/
+/backend-local/.gradle/
+# Diagnóstico del equipo y procesos temporales, ajeno al código/evidencia funcional
+/docs/evidencias/cierre-local/avd-*.log
+/docs/evidencias/cierre-local/emulador*.log
+/docs/evidencias/cierre-local/pixel-*.log
+/docs/evidencias/cierre-local/servicio-test.*.log

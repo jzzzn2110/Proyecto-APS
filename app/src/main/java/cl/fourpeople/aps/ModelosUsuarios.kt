@@ -31,7 +31,9 @@ object PermisosUsuario {
         RolUsuario.FUNCIONARIO -> setOf("documentos.propios", "solicitudes.propias", "documentos.descargar")
         RolUsuario.ADMINISTRATIVO -> setOf("expedientes.leer", "documentos.revisar", "expedientes.editar", "documentos.baja", "documentos.descargar")
         RolUsuario.JEFATURA -> setOf("expedientes.leer", "solicitudes.resolver")
-        RolUsuario.TI -> setOf("auditoria.leer", "incidentes.gestionar", "usuarios.gestionar", "saldos.configurar", "respaldo.crear", "respaldo.restaurar")
+        RolUsuario.TI -> setOf("auditoria.leer", "incidentes.gestionar")
+        RolUsuario.ADMIN_SISTEMA -> setOf("auditoria.leer", "usuarios.gestionar", "saldos.configurar", "respaldo.crear", "respaldo.restaurar")
+        RolUsuario.RRHH -> setOf("expedientes.leer", "expedientes.editar", "documentos.revisar", "documentos.descargar", "documentos.baja")
     }
     fun predeterminados(rol: RolUsuario) = disponibles(rol) - "documentos.descargar"
     val centros = listOf("CESFAM Norte", "CESFAM Sur", "CECOSF Centro", "Nivel central")

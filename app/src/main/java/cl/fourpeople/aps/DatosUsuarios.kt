@@ -22,6 +22,11 @@ object DatosUsuarios {
         require(raiz.getInt("formato") == 1)
         val lista = raiz.getJSONArray("usuarios")
         val usuarios = List(lista.length()) { i -> lista.getJSONObject(i).let { dato ->
+            // Migra el antiguo rol combinado a administrador, sin conservar facultades de TI.
+            if (dato.getString("rol") == "TI" && dato.getJSONArray("permisos").toString().contains("usuarios.gestionar")) {
+                dato.put("rol", "ADMIN_SISTEMA")
+                dato.put("permisos", JSONArray(PermisosUsuario.predeterminados(RolUsuario.ADMIN_SISTEMA).toList()))
+            }
             val permisos = dato.getJSONArray("permisos")
             PerfilUsuario(dato.getString("usuario"), dato.getString("nombre"), RolUsuario.valueOf(dato.getString("rol")),
                 dato.getString("centro"), if (dato.isNull("run")) null else dato.getString("run"),
@@ -29,7 +34,7 @@ object DatosUsuarios {
                 .also { PermisosUsuario.validar(it) }
         } }
         require(usuarios.map { it.usuario }.distinct().size == usuarios.size)
-        require(usuarios.any { it.activa && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos }) { "Debe existir una cuenta activa de administración." }
+        require(usuarios.any { it.activa && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos }) { "Debe existir una cuenta activa de administración." }
         val saldo = raiz.getJSONObject("saldos")
         val politica = PoliticaSaldos(saldo.getInt("administrativos"), saldo.getInt("feriado")).also { it.validar() }
         return EstadoUsuarios(usuarios, politica, AuditoriaLocal.leer(raiz.optJSONArray("auditoria")))
@@ -62,7 +67,7 @@ object DatosUsuarios {
             if (original.usuario == actor.usuario) require(nueva.activa && nueva.rol == original.rol && nueva.permisos == original.permisos) { "No puedes quitarte el acceso de administración." }
         }
         val lista = if (original == null) estado.usuarios + nueva else estado.usuarios.map { if (it.usuario == nueva.usuario) nueva else it }
-        require(lista.any { it.activa && it.usuario !in DatosSeguridad.estado.bloqueadas && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos }) { "Debe quedar una cuenta activa de administración." }
+        require(lista.any { it.activa && it.usuario !in DatosSeguridad.estado.bloqueadas && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos }) { "Debe quedar una cuenta activa de administración." }
         val evento = EventoAuditoria(usuario = actor.usuario, rol = AccesoCuentas.rolTexto(actor.rol), entidadId = nueva.usuario,
             entidad = nueva.nombre, accion = if (original == null) "Creó usuario" else "Editó usuario", centro = nueva.centro,
             categoria = "Usuario", titular = nueva.nombre, run = nueva.run.orEmpty(),

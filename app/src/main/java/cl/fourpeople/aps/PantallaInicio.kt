@@ -184,6 +184,7 @@ fun PantallaInicio(
                 }
             }
 
+            CatalogoRemoto()
             AccesoInicio(
                 titulo = "Cargar documento",
                 detalle = "Selecciona un PDF o una imagen",

@@ -16,3 +16,8 @@ local.properties
 /.kotlin/
 /.idea/
 **/build/
+*.p12
+*.jks
+*.keystore
+keystore.properties
+password-protegida.xml

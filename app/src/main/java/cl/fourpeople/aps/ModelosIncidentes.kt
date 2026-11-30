@@ -36,7 +36,9 @@ object AccesoCuentas {
         RolUsuario.FUNCIONARIO -> "Funcionario"
         RolUsuario.ADMINISTRATIVO -> "Administrativo"
         RolUsuario.JEFATURA -> "Jefatura"
-        RolUsuario.TI -> "TI / Admin"
+        RolUsuario.TI -> "TI"
+        RolUsuario.ADMIN_SISTEMA -> "Administrador del sistema"
+        RolUsuario.RRHH -> "Recursos Humanos"
     }
 
     fun errorIngreso(usuario: String, clave: String, rol: String, bloqueadas: Set<String>): String? {

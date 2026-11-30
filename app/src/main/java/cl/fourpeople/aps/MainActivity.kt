@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         // Administrativo y Jefatura entran a su propia pantalla.
-                    } else if (sesionIniciada && perfilActual == "TI / Admin") {
+                    } else if (sesionIniciada && perfilActual in listOf("TI", "Administrador del sistema")) {
                         PantallaAuditoria(onRestaurado = {
                             sesionIniciada = false
                             SesionLocal.limpiar(applicationContext)
@@ -349,7 +349,8 @@ private fun PantallaLogin(onIngresar: (String, String) -> Unit) {
             // Perfiles: estos nombres también se usan para comprobar permisos.
             listOf(
                 listOf("Funcionario", "Administrativo"),
-                listOf("Jefatura", "TI / Admin")
+                listOf("Jefatura", "TI"),
+                listOf("Recursos Humanos", "Administrador del sistema")
             ).forEach { fila ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

@@ -117,7 +117,7 @@ object DatosSeguridad {
         require(motivo.trim().length in 10..1000) { "El motivo debe tener entre 10 y 1000 caracteres." }
         require((original.usuario in estado.bloqueadas) != bloquearCuenta) { "El estado de la cuenta ya cambió. Vuelve a abrir el incidente." }
         if (bloquearCuenta) require(PerfilesCompartidos.perfiles.any {
-            it.usuario != original.usuario && it.activa && it.usuario !in estado.bloqueadas && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos
+            it.usuario != original.usuario && it.activa && it.usuario !in estado.bloqueadas && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos
         }) { "Debe quedar una cuenta activa con permiso para administrar usuarios." }
         val accion = if (bloquearCuenta) "Bloqueó cuenta" else "Reactivó cuenta"
         val nuevo = original.copy(seguimiento = original.seguimiento +

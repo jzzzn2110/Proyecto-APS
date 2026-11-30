@@ -37,6 +37,7 @@ data class BajaDocumental(
 )
 
 data class EstadoAdministracion(
+    val revisiones: List<RevisionOficial> = emptyList(),
     val expediente: ExpedienteLaboral = ExpedienteLaboral(),
     val cambios: List<CambioAdministrativo> = emptyList(),
     // Conserva el registro de los documentos dados de baja.
@@ -53,7 +54,7 @@ object DatosAdministracion {
     var estado by mutableStateOf(EstadoAdministracion())
         internal set
     // Evita que dos operaciones de este módulo se ejecuten al mismo tiempo.
-    private val bloqueo = Mutex()
+    internal val bloqueo = Mutex()
     // Formato de las fechas: día/mes/año. Rechaza fechas que no existen.
     val formato: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
         .withResolverStyle(ResolverStyle.STRICT)
@@ -83,10 +84,14 @@ object DatosAdministracion {
                 "Este perfil no puede cambiar RUN ni centro."
             }
             // copy crea la nueva versión y conserva los demás datos.
-            val siguiente = estado.copy(expediente = nuevo.copy(
+            val propuesta = nuevo.copy(
                 nombre = nuevo.nombre.trim(), cargo = nuevo.cargo.trim(),
-                contrato = nuevo.contrato.trim(), ingreso = nuevo.ingreso.trim()))
-                .registrar(nuevo.run, "EDITAR_EXPEDIENTE", "Actualización de antecedentes laborales",
+                contrato = nuevo.contrato.trim(), ingreso = nuevo.ingreso.trim())
+            require(estado.revisiones.none { it.estado == "Pendiente" && it.expediente != null }) { "Ya existe una propuesta pendiente para el expediente." }
+            val siguiente = estado.copy(revisiones = estado.revisiones + RevisionOficial(
+                autor = requireNotNull(ControlAcceso.perfil(contexto)).usuario, expediente = propuesta,
+                expedienteAnterior = estado.expediente))
+                .registrar(nuevo.run, "PROPONER_EXPEDIENTE", "Pendiente de revisión por RRHH",
                     estado.expediente.toString(), nuevo.toString(), responsable = requireNotNull(ControlAcceso.perfil(contexto)).usuario)
             PersistenciaDocumentos.guardar(contexto, DatosFuncionario.documentos.toList(), siguiente)
             // Actualiza la pantalla después de guardar correctamente.
@@ -152,8 +157,11 @@ object DatosAdministracion {
                 horas = if (propuesta.categoria == "Capacitación") propuesta.horas else null,
                 estado = EstadoDocumento.PENDIENTE, motivoRechazo = "", version = original.version + 1,
                 historial = original.historial + original.copy(historial = emptyList()))
-            val lista = DatosFuncionario.documentos.map { if (it.id == original.id) nuevo else it }
-            val siguiente = estado.registrar(original.id, "CORREGIR_METADATOS", motivo.trim(),
+            require(estado.revisiones.none { it.estado == "Pendiente" && it.documento?.id == original.id }) { "Ya existe una propuesta pendiente para este documento." }
+            val lista = DatosFuncionario.documentos.toList()
+            val siguiente = estado.copy(revisiones = estado.revisiones + RevisionOficial(
+                autor = requireNotNull(ControlAcceso.perfil(contexto)).usuario, documento = nuevo,
+                documentoAnterior = original)).registrar(original.id, "PROPONER_METADATOS", motivo.trim(),
                 original.copy(historial = emptyList()).toString(), nuevo.copy(historial = emptyList()).toString(), responsable = requireNotNull(ControlAcceso.perfil(contexto)).usuario)
             PersistenciaDocumentos.guardar(contexto, lista, siguiente)
             estado = siguiente

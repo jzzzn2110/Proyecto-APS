@@ -94,6 +94,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Gestión · $perfil", fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text("Demostración local · un expediente ficticio")
+            PanelRevisiones()
             OutlinedButton(onClick = onSalir, enabled = !ocupado) { Text("Cerrar sesión") }
             // En este primer avance, Jefatura tiene una vista provisional.
             if (perfil == "Jefatura") {

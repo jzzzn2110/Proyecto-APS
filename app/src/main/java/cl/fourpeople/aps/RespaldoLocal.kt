@@ -136,7 +136,7 @@ object RespaldoLocal {
         val idsAuditoria = (AuditoriaLocal.leer(raices.getValue(nombres[0]).optJSONArray("auditoria")) + solicitudes.auditoria + seguridad.auditoria + usuarios.auditoria).map { it.id }.toSet()
         require(seguridad.bloqueadas.all { it in cuentas } && seguridad.incidentes.all { it.usuario in cuentas && idsAuditoria.containsAll(it.eventosIds) }) { "El respaldo contiene referencias de seguridad incompletas." }
         require(CodecAdministracion.leer(raices.getValue(nombres[0]).optJSONObject("administracion")).expediente.usuario in cuentas) { "Falta la cuenta del titular del expediente." }
-        require(usuarios.usuarios.any { it.activa && it.usuario !in seguridad.bloqueadas && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos }) { "El respaldo no conserva una cuenta activa de administración." }
+        require(usuarios.usuarios.any { it.activa && it.usuario !in seguridad.bloqueadas && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos }) { "El respaldo no conserva una cuenta activa de administración." }
         raices.forEach { (nombre, raiz) ->
             referencias(raiz) { dato, clave ->
                 val archivo = nombreAdjunto(dato.getString(clave))

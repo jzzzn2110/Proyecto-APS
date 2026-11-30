@@ -7,6 +7,7 @@ import org.json.JSONArray
 object CodecAdministracion {
     // Kotlin -> JSON: prepara los campos que irán al archivo.
     fun escribir(estado: EstadoAdministracion): JSONObject = JSONObject().apply {
+        put("revisiones", com.google.gson.Gson().toJson(estado.revisiones))
         // Guarda las bajas para conservarlas al cerrar la aplicación.
         put("bajas", JSONArray().apply { estado.bajas.forEach { baja ->
             put(JSONObject().apply {
@@ -46,7 +47,8 @@ object CodecAdministracion {
                 c.getString("entidad"), c.getString("accion"), c.getString("motivo"),
                 c.getString("antes"), c.getString("despues"))
         }
-        return EstadoAdministracion(bajas = bajas, cambios = cambios, expediente = ExpedienteLaboral(
+        val revisiones = com.google.gson.Gson().fromJson(raiz.optString("revisiones", "[]"), Array<RevisionOficial>::class.java).toList()
+        return EstadoAdministracion(revisiones = revisiones, bajas = bajas, cambios = cambios, expediente = ExpedienteLaboral(
             e.optString("nombre", base.nombre), e.optString("run", base.run),
             e.optString("centro", base.centro), e.optString("cargo", base.cargo),
             e.optString("contrato", base.contrato), e.optString("ingreso", base.ingreso), e.optString("usuario", base.usuario)))

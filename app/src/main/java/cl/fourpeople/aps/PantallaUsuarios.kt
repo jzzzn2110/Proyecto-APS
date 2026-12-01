@@ -93,7 +93,10 @@ internal fun PantallaUsuarios(onSalir: () -> Unit, onAuditoria: () -> Unit, onIn
         if (!ocupado) { nuevo = false; id = null; configurando = false; error = null }
     }
     if ((nuevo || id != null) && gestionar) {
-        EditorUsuario(original, ocupado, error, onVolver = { nuevo = false; id = null; error = null }) { propuesta -> ejecutar {
+        EditorUsuario(original, ocupado, error, onEliminar = { motivo -> ejecutar {
+            DatosUsuarios.eliminarFuncionario(contexto, requireNotNull(original), motivo)
+            nuevo = false; id = null; mensaje = "Funcionario eliminado. Historial conservado."
+        } }, onVolver = { nuevo = false; id = null; error = null }) { propuesta -> ejecutar {
             DatosUsuarios.guardarUsuario(contexto, original, propuesta)
             nuevo = false; id = null; mensaje = "Usuario guardado."
         } }
@@ -188,8 +191,20 @@ internal fun PantallaUsuarios(onSalir: () -> Unit, onAuditoria: () -> Unit, onIn
 }
 
 @Composable
-private fun EditorUsuario(original: PerfilUsuario?, ocupado: Boolean, error: String?, onVolver: () -> Unit, onGuardar: (PerfilUsuario) -> Unit) {
+private fun EditorUsuario(original: PerfilUsuario?, ocupado: Boolean, error: String?, onEliminar: (String) -> Unit, onVolver: () -> Unit, onGuardar: (PerfilUsuario) -> Unit) {
     val contexto = LocalContext.current
+    var confirmar by rememberSaveable { mutableStateOf(false) }
+    var motivoBaja by rememberSaveable { mutableStateOf("") }
+    if (confirmar && original != null) AlertDialog(
+        onDismissRequest = { if (!ocupado) confirmar = false },
+        title = { Text("Eliminar funcionario") },
+        text = { Column {
+            Text("Eliminar cuenta de ${original.nombre} (${original.usuario}). No podrá ingresar. Se conservan documentos, solicitudes e historial; no se borrará su expediente.")
+            OutlinedTextField(motivoBaja, { motivoBaja = it }, label = { Text("Motivo (10 a 500 caracteres)") }, enabled = !ocupado)
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        } },
+        confirmButton = { TextButton(onClick = { onEliminar(motivoBaja) }, enabled = !ocupado && motivoBaja.trim().length in 10..500) { Text("Confirmar eliminación") } },
+        dismissButton = { TextButton(onClick = { confirmar = false }, enabled = !ocupado) { Text("Cancelar") } })
     var usuario by rememberSaveable { mutableStateOf(original?.usuario ?: "") }
     var nombre by rememberSaveable { mutableStateOf(original?.nombre ?: "") }
     var correo by rememberSaveable { mutableStateOf(original?.correo ?: "") }
@@ -236,6 +251,7 @@ private fun EditorUsuario(original: PerfilUsuario?, ocupado: Boolean, error: Str
             if (bloqueada) Text("Bloqueada por incidente. Reactívala desde Incidentes.")
             if (propia) Text("Tu rol, tus permisos y la activación de tu cuenta se conservan para mantener el acceso de administración.")
             if (original == null) Text("Acceso de demostración con la contraseña del MVP: Contraseña123#", fontSize = 13.sp)
+            if (original?.rol == RolUsuario.FUNCIONARIO && !propia) OutlinedButton(onClick = { confirmar = true }, enabled = !ocupado) { Text("Eliminar funcionario", color = MaterialTheme.colorScheme.error) }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (ocupado) LinearProgressIndicator(Modifier.fillMaxWidth())
         }

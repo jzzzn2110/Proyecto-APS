@@ -132,7 +132,9 @@ object RespaldoLocal {
         val solicitudes = DatosSolicitudes.leer(raices.getValue(nombres[1]))
         val seguridad = DatosSeguridad.leer(raices.getValue(nombres[2]))
         val usuarios = DatosUsuarios.leer(raices.getValue(nombres[3]))
-        val cuentas = usuarios.usuarios.map { it.usuario }.toSet()
+        // Los expedientes y los incidentes conservan referencias a cuentas eliminadas.
+        val cuentas = usuarios.usuarios.map { it.usuario }.toSet() +
+            usuarios.auditoria.filter { it.accion == "Eliminó funcionario" }.map { it.entidadId }
         val idsAuditoria = (AuditoriaLocal.leer(raices.getValue(nombres[0]).optJSONArray("auditoria")) + solicitudes.auditoria + seguridad.auditoria + usuarios.auditoria).map { it.id }.toSet()
         require(seguridad.bloqueadas.all { it in cuentas } && seguridad.incidentes.all { it.usuario in cuentas && idsAuditoria.containsAll(it.eventosIds) }) { "El respaldo contiene referencias de seguridad incompletas." }
         require(CodecAdministracion.leer(raices.getValue(nombres[0]).optJSONObject("administracion")).expediente.usuario in cuentas) { "Falta la cuenta del titular del expediente." }

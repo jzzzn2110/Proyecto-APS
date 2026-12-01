@@ -49,6 +49,7 @@ data class PropuestaExpediente(
 )
 
 data class EstadoAdministracion(
+    val revisiones: List<RevisionOficial> = emptyList(),
     val expediente: ExpedienteLaboral = ExpedienteLaboral(),
     val cambios: List<CambioAdministrativo> = emptyList(),
     // Conserva el registro de los documentos dados de baja.
@@ -67,7 +68,7 @@ object DatosAdministracion {
     var estado by mutableStateOf(EstadoAdministracion())
         internal set
     // Evita que dos operaciones de este módulo se ejecuten al mismo tiempo.
-    private val bloqueo = Mutex()
+    internal val bloqueo = Mutex()
     // Formato de las fechas: día/mes/año. Rechaza fechas que no existen.
     val formato: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
         .withResolverStyle(ResolverStyle.STRICT)

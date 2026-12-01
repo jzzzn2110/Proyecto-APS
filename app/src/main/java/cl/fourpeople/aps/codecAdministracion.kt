@@ -30,6 +30,7 @@ object CodecAdministracion {
 
     // Kotlin -> JSON: prepara los campos que irán al archivo.
     fun escribir(estado: EstadoAdministracion): JSONObject = JSONObject().apply {
+        put("revisiones", com.google.gson.Gson().toJson(estado.revisiones))
         estado.propuestaExpediente?.let { put("propuestaExpediente", escribirPropuesta(it)) }
         put("revisionesExpediente", JSONArray().apply {
             estado.revisionesExpediente.forEach { put(escribirPropuesta(it)) }
@@ -77,7 +78,8 @@ object CodecAdministracion {
         val revisionesJson = raiz.optJSONArray("revisionesExpediente") ?: JSONArray()
         val revisiones = List(revisionesJson.length()) { leerPropuesta(revisionesJson.getJSONObject(it)) }
         require(revisiones.none { it.estado == "Pendiente" }) { "El historial contiene una revisión pendiente." }
-        return EstadoAdministracion(bajas = bajas, cambios = cambios,
+        val antiguas = com.google.gson.Gson().fromJson(raiz.optString("revisiones", "[]"), Array<RevisionOficial>::class.java).toList()
+        return EstadoAdministracion(revisiones = antiguas, bajas = bajas, cambios = cambios,
             propuestaExpediente = raiz.optJSONObject("propuestaExpediente")?.let(::leerPropuesta),
             revisionesExpediente = revisiones, expediente = ExpedienteLaboral(
             e.optString("nombre", base.nombre), e.optString("run", base.run),

@@ -117,126 +117,139 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = FondoAps
                 ) {
-                    if (!preparado) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .safeDrawingPadding()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            val mensaje = errorCarga
-
-                            if (mensaje == null) {
-                                CircularProgressIndicator()
-
-                                Spacer(Modifier.height(16.dp))
-
-                                Text("Cargando expediente…")
-                            } else {
-                                Text(
-                                    mensaje,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-
-                                Spacer(Modifier.height(16.dp))
-
-                                Button(
-                                    onClick = { intento++ }
+                    Column(Modifier.fillMaxSize()) {
+                        if (preparado && sesionIniciada) {
+                            MenuProyecto(
+                                onHistorial = { navegar("historialDocumental") },
+                                onCatalogo = { navegar("catalogoRemoto") }
+                            )
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            if (!preparado) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .safeDrawingPadding()
+                                        .padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text("Reintentar")
-                                }
-                            }
-                        }
-                        // Los perfiles técnicos entran a auditoría; sus permisos determinan
-                        // si también pueden administrar cuentas o gestionar incidentes.
-                    } else if (sesionIniciada && perfilActual in listOf("Administrador del sistema", "TI / Ciberseguridad")) {
-                        PantallaAuditoria(onRestaurado = {
-                            sesionIniciada = false
-                            SesionLocal.limpiar(applicationContext)
-                            preparado = false
-                            intento++
-                            android.widget.Toast.makeText(applicationContext, "Respaldo restaurado. Inicia sesión nuevamente.", android.widget.Toast.LENGTH_LONG).show()
-                        }) {
-                            sesionIniciada = false
-                            SesionLocal.limpiar(applicationContext)
-                            navegar("inicio")
-                        }
-                    } else if (sesionIniciada && perfilActual != "Funcionario") {
-                        PantallaAdministrativa(perfilActual) {
-                            sesionIniciada = false
-                            SesionLocal.limpiar(applicationContext)
-                            navegar("inicio")
-                        }
-                    } else if (sesionIniciada && ControlAcceso.perfil(applicationContext)?.let {
-                            it.usuario != DatosAdministracion.estado.expediente.usuario || it.centro != DatosAdministracion.estado.expediente.centro
-                        } == true) {
-                        AccesoDenegado {
-                            sesionIniciada = false
-                            SesionLocal.limpiar(applicationContext)
-                            navegar("inicio")
-                        }
-                    } else if (sesionIniciada) {
-                        // Selecciona la pantalla del funcionario y conecta sus botones mediante callbacks.
-                        when (pantallaActual) {
-                            "documentos" -> PantallaDocumentos(
-                                onVolver = { navegar("inicio") },
-                                onNavegar = navegar,
-                                documentoInicialId = documentoObjetivo
-                            )
-                            "solicitudes" -> PantallaSolicitudes(
-                                onNavegar = navegar,
-                                onNueva = { navegar("nuevaSolicitud") },
-                                solicitudInicialId = solicitudObjetivo
-                            )
-                            "nuevaSolicitud" -> PantallaNuevaSolicitud(
-                                onVolver = { navegar("solicitudes") },
-                                onEnviada = { id ->
-                                    solicitudObjetivo = id
-                                    pantallaActual = "solicitudEnviada"
-                                }
-                            )
-                            "solicitudEnviada" -> PantallaSolicitudEnviada(
-                                id = solicitudObjetivo,
-                                onVerSolicitudes = { pantallaActual = "solicitudes" },
-                                onInicio = { navegar("inicio") }
-                            )
-                            "avisos" -> PantallaAvisos(
-                                onNavegar = navegar,
-                                onAbrir = { aviso ->
-                                    // El grupo del aviso determina qué sección abrir y qué registro dejar seleccionado.
-                                    if (aviso.grupo == "DOCUMENTOS") {
-                                        documentoObjetivo = aviso.destinoId
-                                        pantallaActual = "documentos"
+                                    val mensaje = errorCarga
+
+                                    if (mensaje == null) {
+                                        CircularProgressIndicator()
+
+                                        Spacer(Modifier.height(16.dp))
+
+                                        Text("Cargando expediente…")
                                     } else {
-                                        solicitudObjetivo = aviso.destinoId
-                                        pantallaActual = "solicitudes"
+                                        Text(
+                                            mensaje,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+
+                                        Spacer(Modifier.height(16.dp))
+
+                                        Button(
+                                            onClick = { intento++ }
+                                        ) {
+                                            Text("Reintentar")
+                                        }
                                     }
                                 }
-                            )
-                            else -> PantallaInicio(
-                                onCerrarSesion = {
+                            } else if (sesionIniciada && pantallaActual == "historialDocumental") {
+                                PantallaHistorialDocumental(onVolver = { navegar("inicio") })
+                            } else if (sesionIniciada && pantallaActual == "catalogoRemoto") {
+                                PantallaCatalogoRemoto(onVolver = { navegar("inicio") })
+                            } else if (sesionIniciada && perfilActual in listOf("Administrador del sistema", "TI / Ciberseguridad")) {
+                                // Los permisos del perfil técnico determinan las acciones de auditoría disponibles.
+                                PantallaAuditoria(onRestaurado = {
+                                    sesionIniciada = false
+                                    SesionLocal.limpiar(applicationContext)
+                                    preparado = false
+                                    intento++
+                                    android.widget.Toast.makeText(applicationContext, "Respaldo restaurado. Inicia sesión nuevamente.", android.widget.Toast.LENGTH_LONG).show()
+                                }) {
                                     sesionIniciada = false
                                     SesionLocal.limpiar(applicationContext)
                                     navegar("inicio")
-                                },
-                                onAbrirDocumentos = { navegar("documentos") },
-                                onNuevaSolicitud = { navegar("nuevaSolicitud") },
-                                onNavegar = navegar
-                            )
-                        }
-                    } else {
-                        PantallaLogin(
-                            // El login devuelve el perfil seleccionado
-                            onIngresar = { perfil, usuario ->
-                                perfilActual = perfil
-                                usuarioActual = usuario
-                                SesionLocal.guardar(applicationContext, usuario = usuario, rol = perfil)
-                                pantallaActual = "inicio"
-                                sesionIniciada = true
+                                }
+                            } else if (sesionIniciada && perfilActual != "Funcionario") {
+                                PantallaAdministrativa(perfilActual) {
+                                    sesionIniciada = false
+                                    SesionLocal.limpiar(applicationContext)
+                                    navegar("inicio")
+                                }
+                            } else if (sesionIniciada && ControlAcceso.perfil(applicationContext)?.let {
+                                    it.usuario != DatosAdministracion.estado.expediente.usuario || it.centro != DatosAdministracion.estado.expediente.centro
+                                } == true) {
+                                AccesoDenegado {
+                                    sesionIniciada = false
+                                    SesionLocal.limpiar(applicationContext)
+                                    navegar("inicio")
+                                }
+                            } else if (sesionIniciada) {
+                                // Selecciona la pantalla del funcionario y conecta sus botones mediante callbacks.
+                                when (pantallaActual) {
+                                    "documentos" -> PantallaDocumentos(
+                                        onVolver = { navegar("inicio") },
+                                        onNavegar = navegar,
+                                        documentoInicialId = documentoObjetivo
+                                    )
+                                    "solicitudes" -> PantallaSolicitudes(
+                                        onNavegar = navegar,
+                                        onNueva = { navegar("nuevaSolicitud") },
+                                        solicitudInicialId = solicitudObjetivo
+                                    )
+                                    "nuevaSolicitud" -> PantallaNuevaSolicitud(
+                                        onVolver = { navegar("solicitudes") },
+                                        onEnviada = { id ->
+                                            solicitudObjetivo = id
+                                            pantallaActual = "solicitudEnviada"
+                                        }
+                                    )
+                                    "solicitudEnviada" -> PantallaSolicitudEnviada(
+                                        id = solicitudObjetivo,
+                                        onVerSolicitudes = { pantallaActual = "solicitudes" },
+                                        onInicio = { navegar("inicio") }
+                                    )
+                                    "avisos" -> PantallaAvisos(
+                                        onNavegar = navegar,
+                                        onAbrir = { aviso ->
+                                            // El grupo del aviso determina qué sección abrir y qué registro dejar seleccionado.
+                                            if (aviso.grupo == "DOCUMENTOS") {
+                                                documentoObjetivo = aviso.destinoId
+                                                pantallaActual = "documentos"
+                                            } else {
+                                                solicitudObjetivo = aviso.destinoId
+                                                pantallaActual = "solicitudes"
+                                            }
+                                        }
+                                    )
+                                    else -> PantallaInicio(
+                                        onCerrarSesion = {
+                                            sesionIniciada = false
+                                            SesionLocal.limpiar(applicationContext)
+                                            navegar("inicio")
+                                        },
+                                        onAbrirDocumentos = { navegar("documentos") },
+                                        onNuevaSolicitud = { navegar("nuevaSolicitud") },
+                                        onNavegar = navegar
+                                    )
+                                }
+                            } else {
+                                PantallaLogin(
+                                    // El login devuelve el perfil seleccionado
+                                    onIngresar = { perfil, usuario ->
+                                        perfilActual = perfil
+                                        usuarioActual = usuario
+                                        SesionLocal.guardar(applicationContext, usuario = usuario, rol = perfil)
+                                        pantallaActual = "inicio"
+                                        sesionIniciada = true
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }

@@ -150,6 +150,19 @@ object RespaldoLocal {
         File(carpeta, "documentos").mkdirs()
     }
 
+    // El JSON restaurado define el conjunto exacto de solicitudes. Reemplazar todas
+    // las filas en una transacción retira también las creadas después del respaldo.
+    // El llamador ya mantiene el bloqueo compartido; no debemos adquirirlo otra vez.
+    private suspend fun sincronizarSolicitudesRoom(contexto: Context) {
+        val archivo = File(contexto.filesDir, "solicitudes_funcionario.json")
+        val solicitudes = if (archivo.isFile) DatosSolicitudes.leer(json(archivo)).solicitudes else emptyList()
+        SolicitudesRepository(ApsDatabase.obtener(contexto).solicitudDao()).reemplazar(solicitudes)
+        // Solo marcamos la migración después de guardar Room correctamente, para que
+        // la próxima carga no importe otra vez un JSON que ya quedó sincronizado.
+        check(contexto.getSharedPreferences("aps_room", Context.MODE_PRIVATE).edit()
+            .putBoolean("solicitudes_migradas", true).commit()) { "No se pudo guardar la marca de sincronización de solicitudes." }
+    }
+
     suspend fun restaurar(contexto: Context, respaldo: File) = withContext(Dispatchers.IO) {
         AlmacenamientoAps.bloqueo.withLock {
             val actor = ControlAcceso.exigir(contexto, "respaldo.restaurar")
@@ -178,6 +191,9 @@ object RespaldoLocal {
                 if (documentos.exists()) check(documentos.renameTo(File(pendiente, "documentos"))) { "No se pudieron preparar los adjuntos actuales." }
                 check(File(temporal, "documentos").renameTo(documentos)) { "No se pudieron restaurar los adjuntos." }
                 nombres.forEach { escribir(File(contexto.filesDir, it), File(temporal, it).readBytes()) }
+                // La restauración queda aplicada solo cuando JSON y Room coinciden.
+                // Si falla esta sincronización, el catch recupera ambos estados anteriores.
+                sincronizarSolicitudesRoom(contexto)
                 marca.put("aplicada", true)
                 escribir(File(pendiente, "estado.json"), marca.toString().toByteArray())
                 SesionLocal.limpiar(contexto)
@@ -192,7 +208,7 @@ object RespaldoLocal {
     suspend fun recuperarPendiente(contexto: Context) = withContext(Dispatchers.IO) {
         AlmacenamientoAps.bloqueo.withLock { recuperarBajoBloqueo(contexto) }
     }
-    private fun recuperarBajoBloqueo(contexto: Context) {
+    private suspend fun recuperarBajoBloqueo(contexto: Context) {
         val pendiente = File(contexto.filesDir, PENDIENTE)
         if (!pendiente.exists()) return
         val atomico = AtomicFile(File(pendiente, "estado.json"))
@@ -211,6 +227,9 @@ object RespaldoLocal {
                 check(!documentos.exists() || documentos.deleteRecursively())
                 check(anterioresDocs.renameTo(documentos))
             } else if (!marca.getBoolean("documentos")) check(!documentos.exists() || documentos.deleteRecursively())
+            // Tras una interrupción también revertimos Room desde el JSON anterior.
+            // Conservamos la marca pendiente si falla, para reintentar al abrir la app.
+            sincronizarSolicitudesRoom(contexto)
         }
         marca.put("aplicada", true)
         escribir(File(pendiente, "estado.json"), marca.toString().toByteArray())

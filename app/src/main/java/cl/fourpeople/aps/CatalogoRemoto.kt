@@ -17,6 +17,14 @@ import retrofit2.http.Query
 /** Servicio de prueba público: estos registros no son documentos de funcionarios. */
 data class DocumentoRemoto(val id: Int, val title: String, val body: String)
 
+/** Nombres de demostración de APS; no son traducciones de los títulos del servicio. */
+fun DocumentoRemoto.nombreDemostracion(): String = when (id) {
+    1 -> "Contrato laboral"
+    2 -> "Certificado de capacitación"
+    3 -> "Solicitud de permiso"
+    else -> "Documento de ejemplo $id"
+}
+
 interface DocumentosApiService {
     @GET("posts")
     suspend fun listar(@Query("_limit") limite: Int = 3): List<DocumentoRemoto>
@@ -58,7 +66,7 @@ class CatalogoViewModel : ViewModel() {
 fun CatalogoRemoto(vm: CatalogoViewModel = viewModel()) {
     val estado by vm.estado.collectAsState()
     Text("Documentos de ejemplo · API de prueba", style = MaterialTheme.typography.titleMedium)
-    Text("Datos ficticios externos, sin información personal del expediente.")
+    Text("Catálogo ficticio adaptado a APS, sin información personal del expediente.")
     when (val actual = estado) {
         EstadoCatalogo.Cargando -> CircularProgressIndicator()
         EstadoCatalogo.Error -> {
@@ -67,7 +75,7 @@ fun CatalogoRemoto(vm: CatalogoViewModel = viewModel()) {
         }
         is EstadoCatalogo.Datos -> {
             if (actual.documentos.isEmpty()) Text("No hay documentos de ejemplo.")
-            actual.documentos.forEach { Text("${it.id}. ${it.title}") }
+            actual.documentos.forEach { Text("${it.id}. ${it.nombreDemostracion()}") }
             TextButton(onClick = vm::cargar) { Text("Actualizar catálogo") }
         }
     }

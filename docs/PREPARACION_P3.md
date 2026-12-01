@@ -4,6 +4,8 @@
 
 Inicio muestra un catálogo de documentos ficticios desde JSONPlaceholder. Es una API de prueba pública; no envía expedientes, sesiones ni datos personales.
 
+La interfaz adapta los identificadores de prueba a nombres de ejemplo en español: Contrato laboral, Certificado de capacitación y Solicitud de permiso. No traduce los títulos del servicio ni los presenta como documentos reales. Otros identificadores se muestran como Documento de ejemplo seguido del ID. Se mantiene la consulta GET y los estados de carga, datos y error.
+
 - Base URL: https://jsonplaceholder.typicode.com/
 - Petición: GET /posts?_limit=3
 - Ejemplo de respuesta: [{"id":1,"title":"Documento de ejemplo","body":"Contenido ficticio"}]

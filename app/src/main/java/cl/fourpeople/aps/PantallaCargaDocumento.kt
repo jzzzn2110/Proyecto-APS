@@ -35,7 +35,7 @@ fun PantallaCargaDocumento(
     documentoId: String? = null
 ) {
     val contextoAcceso = androidx.compose.ui.platform.LocalContext.current
-    if (!ControlAcceso.puede(contextoAcceso, "documentos.propios", propio = true)) {
+    if (!ControlAcceso.puedeCargar(contextoAcceso)) {
         AccesoDenegado(onVolver)
         return
     }
@@ -320,6 +320,8 @@ fun PantallaCargaDocumento(
                     "Capacitación",
                     "Resolución",
                     "Decreto",
+                    "Licencia médica",
+                    "Antecedente sensible",
                     "Otro"
                 ).forEach { opcion ->
                     FilterChip(
@@ -399,7 +401,7 @@ fun PantallaCargaDocumento(
 
                         alcance.launch {
                             try {
-                                ControlAcceso.exigir(contexto, "documentos.propios", propio = true)
+                                require(ControlAcceso.puedeCargar(contexto)) { "Sin permiso de carga documental." }
                                 // Valida el nombre, las fechas y las horas de capacitación antes de crear la nueva versión.
                                 require(nombre.trim().length in 3..120) {
                                     "El nombre debe tener entre 3 y 120 caracteres."
@@ -459,21 +461,13 @@ fun PantallaCargaDocumento(
                                         horas = horasCurso
                                     )
                                 } else {
-                                    original.copy(
-                                        nombre = nombre.trim(),
-                                        categoria = categoria,
-                                        fecha = fechaDocumento.format(formato),
-                                        estado = EstadoDocumento.PENDIENTE,
-                                        vencimiento = vencimiento.trim(),
-                                        motivoRechazo = "",
-                                        archivoUri = archivoUri,
-                                        horas = horasCurso,
-                                        version = original.version + 1,
-                                        historial = original.historial +
-                                                original.copy(historial = emptyList())
-                                    )
+                                    ReglasDocumentales.proponer(original, original.copy(
+                                        nombre = nombre.trim(), categoria = categoria,
+                                        fecha = fechaDocumento.format(formato), vencimiento = vencimiento.trim(),
+                                        archivoUri = archivoUri, horas = horasCurso))
                                 }
 
+                                require(ControlAcceso.puedeVerDocumento(contexto, nuevo)) { "Esta categoría requiere autorización documental específica." }
                                 val actualizados = DatosFuncionario.documentos
                                     .toMutableList()
 

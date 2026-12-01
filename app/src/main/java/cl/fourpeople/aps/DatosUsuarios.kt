@@ -23,16 +23,23 @@ object DatosUsuarios {
         val lista = raiz.getJSONArray("usuarios")
         val usuarios = List(lista.length()) { i -> lista.getJSONObject(i).let { dato ->
             val permisos = dato.getJSONArray("permisos")
-            PerfilUsuario(dato.getString("usuario"), dato.getString("nombre"), RolUsuario.valueOf(dato.getString("rol")),
+            PerfilUsuario(dato.getString("usuario"), dato.getString("nombre"), if (dato.getString("rol") == "TI" && (0 until permisos.length()).any { permisos.getString(it) == "usuarios.gestionar" }) RolUsuario.ADMIN_SISTEMA else RolUsuario.valueOf(dato.getString("rol")),
                 dato.getString("centro"), if (dato.isNull("run")) null else dato.getString("run"),
                 List(permisos.length()) { permisos.getString(it) }.toSet(), dato.getString("correo"), dato.getBoolean("activa"))
                 .also { PermisosUsuario.validar(it) }
         } }
-        require(usuarios.map { it.usuario }.distinct().size == usuarios.size)
-        require(usuarios.any { it.activa && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos }) { "Debe existir una cuenta activa de administración." }
+        // Los archivos antiguos llamaban TI a la cuenta administradora. Se migra ese
+        // caso por su permiso usuarios.gestionar y se conservan las cuentas existentes.
+        val legado = (0 until lista.length()).any { i ->
+            val u = lista.getJSONObject(i)
+            u.getString("rol") == "TI" && (0 until u.getJSONArray("permisos").length()).any { u.getJSONArray("permisos").getString(it) == "usuarios.gestionar" }
+        }
+        val actualizados = if (legado) usuarios + PerfilesCompartidos.iniciales.filter { it.usuario in setOf("rrhh", "soporte.ti") && usuarios.none { u -> u.usuario == it.usuario } } else usuarios
+        require(actualizados.map { it.usuario }.distinct().size == actualizados.size)
+        require(usuarios.any { it.activa && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos }) { "Debe existir una cuenta activa de administración." }
         val saldo = raiz.getJSONObject("saldos")
         val politica = PoliticaSaldos(saldo.getInt("administrativos"), saldo.getInt("feriado")).also { it.validar() }
-        return EstadoUsuarios(usuarios, politica, AuditoriaLocal.leer(raiz.optJSONArray("auditoria")))
+        return EstadoUsuarios(actualizados, politica, AuditoriaLocal.leer(raiz.optJSONArray("auditoria")))
     }
 
     suspend fun cargar(contexto: Context) = bloqueo.withLock {
@@ -62,7 +69,7 @@ object DatosUsuarios {
             if (original.usuario == actor.usuario) require(nueva.activa && nueva.rol == original.rol && nueva.permisos == original.permisos) { "No puedes quitarte el acceso de administración." }
         }
         val lista = if (original == null) estado.usuarios + nueva else estado.usuarios.map { if (it.usuario == nueva.usuario) nueva else it }
-        require(lista.any { it.activa && it.usuario !in DatosSeguridad.estado.bloqueadas && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos }) { "Debe quedar una cuenta activa de administración." }
+        require(lista.any { it.activa && it.usuario !in DatosSeguridad.estado.bloqueadas && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos }) { "Debe quedar una cuenta activa de administración." }
         val evento = EventoAuditoria(usuario = actor.usuario, rol = AccesoCuentas.rolTexto(actor.rol), entidadId = nueva.usuario,
             entidad = nueva.nombre, accion = if (original == null) "Creó usuario" else "Editó usuario", centro = nueva.centro,
             categoria = "Usuario", titular = nueva.nombre, run = nueva.run.orEmpty(),
@@ -73,7 +80,7 @@ object DatosUsuarios {
     suspend fun guardarSaldos(contexto: Context, politica: PoliticaSaldos) = bloqueo.withLock {
         val actor = ControlAcceso.exigir(contexto, "saldos.configurar")
         politica.validar()
-        val evento = EventoAuditoria(usuario = actor.usuario, rol = "TI / Admin", entidadId = "POLITICA-SALDOS", entidad = "Saldos de permisos",
+        val evento = EventoAuditoria(usuario = actor.usuario, rol = AccesoCuentas.rolTexto(actor.rol), entidadId = "POLITICA-SALDOS", entidad = "Saldos de permisos",
             accion = "Configuró saldos", centro = "Nivel central", categoria = "Configuración", titular = actor.nombre, run = "",
             detalle = "Administrativos: ${politica.administrativos}; feriado: ${politica.feriado}")
         guardar(contexto, estado.copy(saldos = politica, auditoria = estado.auditoria + evento))

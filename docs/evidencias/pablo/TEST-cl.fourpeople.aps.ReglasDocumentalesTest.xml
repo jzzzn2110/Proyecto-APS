@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="cl.fourpeople.aps.ReglasDocumentalesTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-01T02:06:10.707Z" hostname="PABLOO" time="0.008">
+  <properties/>
+  <testcase name="cambiarCategoriaNoDesprotegeUnaVersionSensible" classname="cl.fourpeople.aps.ReglasDocumentalesTest" time="0.004"/>
+  <testcase name="rechazoSinMotivoNoSeAdmite" classname="cl.fourpeople.aps.ReglasDocumentalesTest" time="0.001"/>
+  <testcase name="rechazoYReenvioConservanLasVersionesYElMotivo" classname="cl.fourpeople.aps.ReglasDocumentalesTest" time="0.001"/>
+  <testcase name="aprobarPublicaLaNuevaVersion" classname="cl.fourpeople.aps.ReglasDocumentalesTest" time="0.001"/>
+  <testcase name="diferenciasIncluyenSoloLosCamposModificados" classname="cl.fourpeople.aps.ReglasDocumentalesTest" time="0.001"/>
+  <testcase name="propuestaConservaLaVersionAprobada" classname="cl.fourpeople.aps.ReglasDocumentalesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -36,6 +36,15 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
         return
     }
 
+    var viendoHistorial by rememberSaveable { mutableStateOf(false) }
+    if (viendoHistorial) { PantallaHistorialDocumental { viendoHistorial = false }; return }
+    var revisandoSolicitudes by rememberSaveable { mutableStateOf(false) }
+    if (revisandoSolicitudes) { PantallaJefatura(perfil) { revisandoSolicitudes = false }; return }
+    var mostrandoCarga by rememberSaveable { mutableStateOf(false) }
+    if (mostrandoCarga) {
+        PantallaCargaDocumento(onVolver = { mostrandoCarga = false }, onGuardado = { mostrandoCarga = false })
+        return
+    }
     // Contexto de Android: permite acceder al almacenamiento de la app.
     val contexto = LocalContext.current.applicationContext
 
@@ -70,7 +79,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
 
     // Usa los datos compartidos; no crea otra lista de documentos.
     val expediente = DatosAdministracion.estado.expediente
-    val documento = DatosFuncionario.documentosActivos.firstOrNull { it.id == documentoId }
+    val documento = DatosFuncionario.documentosActivos.filter { ControlAcceso.puedeVerDocumento(contexto, it) }.firstOrNull { it.id == documentoId }
 
     // Los botones usan esta función para guardar y mostrar errores.
     fun ejecutar(tarea: suspend () -> Unit) {
@@ -94,6 +103,18 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Gestión · $perfil", fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text("Demostración local · un expediente ficticio")
+            if (ControlAcceso.puedeCargar(contexto)) {
+                OutlinedButton(onClick = { mostrandoCarga = true }) { Text("Cargar documento al expediente") }
+            }
+            if (puedeConsultarHistorial(contexto)) {
+                OutlinedButton(onClick = { viendoHistorial = true }) { Text("Historial documental") }
+            }
+            if (perfil == "Recursos Humanos") {
+                OutlinedButton(onClick = { revisandoSolicitudes = true }) { Text("Revisar solicitudes del personal") }
+            }
+            PropuestaExpedienteCard(ocupado) { id, aprobar, razon ->
+                ejecutar { DatosAdministracion.revisarExpediente(contexto, aprobar, razon, id) }
+            }
             OutlinedButton(onClick = onSalir, enabled = !ocupado) { Text("Cerrar sesión") }
             // En este primer avance, Jefatura tiene una vista provisional.
             if (perfil == "Jefatura") {
@@ -126,7 +147,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
                         }
                     }
                     // Dibuja una tarjeta por cada documento del funcionario.
-                    DatosFuncionario.documentosActivos.filter { item ->
+                    DatosFuncionario.documentosActivos.filter { ControlAcceso.puedeVerDocumento(contexto, it) }.filter { item ->
                         (filtroCategoria == "Todas" || item.categoria == filtroCategoria) &&
                             (filtroEstado == "Todos" || item.estado.texto == filtroEstado)
                     }.forEach { item ->
@@ -138,7 +159,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
                             }
                         }
                     }
-                    if (DatosFuncionario.documentosActivos.none { item ->
+                    if (DatosFuncionario.documentosActivos.filter { ControlAcceso.puedeVerDocumento(contexto, it) }.none { item ->
                             (filtroCategoria == "Todas" || item.categoria == filtroCategoria) &&
                                 (filtroEstado == "Todos" || item.estado.texto == filtroEstado)
                         }) Text("No hay documentos con los filtros seleccionados.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -161,11 +182,12 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
         var contrato by rememberSaveable { mutableStateOf(expediente.contrato) }
         var ingreso by rememberSaveable { mutableStateOf(expediente.ingreso) }
         AlertDialog(onDismissRequest = { if (!ocupado) editandoExpediente = false },
-            title = { Text("Editar antecedentes laborales") },
+            title = { Text("Proponer cambios de antecedentes") },
             text = {
                 Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("RUN y centro se conservan: ${expediente.run} · ${expediente.centro}")
+                    Text("Los cambios se publican después de la revisión de RRHH.")
                     OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre del funcionario") }, enabled = !ocupado)
                     OutlinedTextField(cargo, { cargo = it }, label = { Text("Cargo") }, enabled = !ocupado)
                     OutlinedTextField(contrato, { contrato = it }, label = { Text("Contrato") }, enabled = !ocupado)
@@ -177,7 +199,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
                 TextButton(onClick = { ejecutar {
                     DatosAdministracion.guardarExpediente(contexto, perfil,
                         expediente.copy(nombre = nombre, cargo = cargo, contrato = contrato, ingreso = ingreso))
-                } }, enabled = !ocupado) { Text("Guardar expediente") }
+                } }, enabled = !ocupado) { Text("Enviar propuesta") }
             },
             dismissButton = { TextButton(onClick = { editandoExpediente = false }, enabled = !ocupado) { Text("Cancelar") } })
     }

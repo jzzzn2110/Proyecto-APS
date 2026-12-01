@@ -25,7 +25,7 @@ class PantallaAuditoriaTest {
         regla.onNodeWithContentDescription("Cerrar sesión").performClick()
         regla.onNodeWithText("Usuario").performTextInput("d.herrera")
         regla.onNodeWithText("Contraseña").performTextInput("Contraseña123#")
-        regla.onNodeWithText("TI / Admin").performScrollTo().performClick()
+        regla.onNodeWithText("Administrador del sistema").performScrollTo().performClick()
         regla.onNodeWithText("Ingresar").performScrollTo().performClick()
         regla.onNodeWithText("Actividad reciente").performScrollTo().assertExists()
         val carpeta = File(regla.activity.getExternalFilesDir(null), "verificacion-ti").apply { mkdirs() }

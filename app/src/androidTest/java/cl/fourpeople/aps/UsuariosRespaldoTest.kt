@@ -60,20 +60,20 @@ class UsuariosRespaldoTest {
             val fecha = LocalDate.now().plusDays(1).toString()
             DatosSolicitudes.enviar(ctx, SolicitudFuncionario("SOL-RESPALDO", TipoSolicitud.OTRO, fecha, fecha,
                 JornadaSolicitud.COMPLETA, "Solicitud ficticia para respaldo", java.time.LocalDateTime.now().toString(), archivoUri = documento.archivoUri))
-            SesionLocal.guardar(ctx, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             val admin = PerfilesCompartidos.perfiles.first { it.usuario == "administrativo" }
             DatosUsuarios.guardarUsuario(ctx, admin, admin.copy(permisos = admin.permisos - "documentos.revisar"))
             SesionLocal.guardar(ctx, "administrativo", "Administrativo")
             try { DatosAdministracion.revisar(ctx, "Administrativo", documento, true, ""); fail("Debe denegar el permiso revocado")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(ctx, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             var actual = PerfilesCompartidos.perfiles.first { it.usuario == "administrativo" }
             DatosUsuarios.guardarUsuario(ctx, actual, actual.copy(centro = "CESFAM Sur", permisos = admin.permisos + "documentos.descargar"))
             SesionLocal.guardar(ctx, "administrativo", "Administrativo")
             assertFalse(ControlAcceso.puede(ctx, "expedientes.leer", expediente = true))
             try { DatosAdministracion.darDeBaja(ctx, "Administrativo", documento, "Baja fuera de centro"); fail("Debe denegar otro centro")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(ctx, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             actual = PerfilesCompartidos.perfiles.first { it.usuario == "administrativo" }
             DatosUsuarios.guardarUsuario(ctx, actual, actual.copy(centro = "CESFAM Norte"))
             val nueva = PerfilUsuario("demo.admin", "Cuenta ficticia nueva", RolUsuario.ADMINISTRATIVO, "CESFAM Norte", permisos = admin.permisos)
@@ -88,11 +88,11 @@ class UsuariosRespaldoTest {
             } catch (_: IllegalArgumentException) { }
             val operador = PerfilUsuario("operador.ti", "Operador de incidentes", RolUsuario.TI, "Nivel central", permisos = setOf("incidentes.gestionar"))
             DatosUsuarios.guardarUsuario(ctx, null, operador)
-            SesionLocal.guardar(ctx, operador.usuario, "TI / Admin")
+            SesionLocal.guardar(ctx, operador.usuario, "TI / Ciberseguridad")
             val casoTi = DatosSeguridad.crear(ctx, "Revisión de acceso TI", "Reporte ficticio de administración", "d.herrera", PrioridadIncidente.BAJA, emptySet())
             try { DatosSeguridad.cambiarCuenta(ctx, casoTi, true, "Intento de bloquear al último administrador"); fail("Debe conservar el último acceso de administración")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(ctx, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             val saldoPrevio = ReglasSolicitudes.saldo(DatosSolicitudes.estado.solicitudes, TipoSolicitud.ADMINISTRATIVO, 2026)
             DatosUsuarios.guardarSaldos(ctx, PoliticaSaldos(9, 20))
             assertEquals(saldoPrevio + 3, ReglasSolicitudes.saldo(DatosSolicitudes.estado.solicitudes, TipoSolicitud.ADMINISTRATIVO, 2026), 0.001)
@@ -101,18 +101,25 @@ class UsuariosRespaldoTest {
             DescargasDocumento.exportar(ctx, documento, Uri.fromFile(descarga))
             assertArrayEquals(archivo.readBytes(), descarga.readBytes())
             assertTrue(AuditoriaLocal.eventos.any { it.accion == "Descargó" })
-            SesionLocal.guardar(ctx, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             actual = PerfilesCompartidos.perfiles.first { it.usuario == "administrativo" }
             DatosUsuarios.guardarUsuario(ctx, actual, actual.copy(permisos = actual.permisos - "documentos.descargar"))
             SesionLocal.guardar(ctx, "administrativo", "Administrativo")
             try { DescargasDocumento.exportar(ctx, documento, Uri.fromFile(File(carpeta, "denegado.pdf"))); fail("Debe denegar la descarga")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(ctx, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             val incidente = DatosSeguridad.crear(ctx, "Incidente de respaldo", "Reporte ficticio conservado en respaldo", "c.rojas", PrioridadIncidente.BAJA, emptySet())
             val usuariosAntes = DatosUsuarios.estado; val seguridadAntes = DatosSeguridad.estado; val solicitudesAntes = DatosSolicitudes.estado
             val bytes = archivo.readBytes()
             val respaldoCompleto = RespaldoLocal.crear(ctx)
             zip = respaldoCompleto
+            // Esta solicitud posterior debe desaparecer de Room al volver al respaldo.
+            SesionLocal.guardar(ctx, "c.rojas", "Funcionario")
+            // Otra fecha evita que la regla de solapamiento impida probar la restauración.
+            val fechaPosterior = LocalDate.parse(fecha).plusDays(1).toString()
+            DatosSolicitudes.enviar(ctx, SolicitudFuncionario("SOL-POSTERIOR", TipoSolicitud.OTRO, fechaPosterior, fechaPosterior,
+                JornadaSolicitud.COMPLETA, "Solicitud posterior al respaldo", java.time.LocalDateTime.now().toString()))
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             ZipFile(respaldoCompleto).use { respaldo -> assertNotNull(respaldo.getEntry("documentos/anterior.pdf")); assertNotNull(respaldo.getEntry("usuarios_ti.json")) }
             archivo.writeText("contenido alterado"); anterior.delete()
             DatosUsuarios.guardarSaldos(ctx, PoliticaSaldos(2, 3))
@@ -123,12 +130,14 @@ class UsuariosRespaldoTest {
             cargar(ctx)
             assertEquals(usuariosAntes.usuarios, DatosUsuarios.estado.usuarios); assertEquals(usuariosAntes.saldos, DatosUsuarios.estado.saldos)
             assertEquals(seguridadAntes.incidentes, DatosSeguridad.estado.incidentes); assertEquals(seguridadAntes.bloqueadas, DatosSeguridad.estado.bloqueadas)
-            assertEquals(solicitudesAntes, DatosSolicitudes.estado)
+            assertEquals(solicitudesAntes.solicitudes, DatosSolicitudes.estado.solicitudes)
+            assertEquals(solicitudesAntes.avisosLeidos, DatosSolicitudes.estado.avisosLeidos)
+            assertEquals(solicitudesAntes.solicitudes.toSet(), SolicitudesRepository(ApsDatabase.obtener(ctx).solicitudDao()).listar().toSet())
             assertTrue(AuditoriaLocal.eventos.map { it.id }.toSet().containsAll(idsAuditoriaAntes))
             assertEquals(2, DatosFuncionario.documentos.single().version); assertEquals(1, DatosFuncionario.documentos.single().historial.size)
             assertArrayEquals(bytes, archivo.readBytes()); assertArrayEquals(bytes, anterior.readBytes())
             assertTrue(AuditoriaLocal.eventos.any { it.accion == "Restauró respaldo" })
-            SesionLocal.guardar(ctx, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             val raizAntes = File(carpeta, "expediente_funcionario.json").readText()
             val malo = File(carpeta, "malo.zip")
             ZipOutputStream(malo.outputStream()).use { out -> out.putNextEntry(ZipEntry("../fuera.txt")); out.write("no".toByteArray()); out.closeEntry() }
@@ -169,11 +178,20 @@ class UsuariosRespaldoTest {
             val pendiente = File(carpeta, "restauracion_pendiente").apply { mkdirs() }
             val nombres = listOf("expediente_funcionario.json", "solicitudes_funcionario.json", "seguridad_ti.json", "usuarios_ti.json")
             nombres.forEach { File(pendiente, it).writeText("anterior-$it"); File(carpeta, it).writeText("nuevo-$it") }
+            // La recuperación ahora interpreta el JSON de solicitudes para revertir
+            // Room: la copia anterior debe ser válida, aunque no tenga solicitudes.
+            val solicitudesAnteriores = JSONObject().put("formato", 1).put("solicitudes", JSONArray()).toString()
+            File(pendiente, "solicitudes_funcionario.json").writeText(solicitudesAnteriores)
+            val room = SolicitudesRepository(ApsDatabase.obtener(ctx).solicitudDao())
+            room.insertar(SolicitudFuncionario("SOL-INTERRUMPIDA", TipoSolicitud.OTRO, "2026-12-01", "2026-12-01",
+                JornadaSolicitud.COMPLETA, "Solicitud de una restauración incompleta", "2026-11-30T12:00:00"))
             File(pendiente, "documentos").mkdirs(); File(pendiente, "documentos/antes.pdf").writeText("anterior")
             File(carpeta, "documentos").mkdirs(); File(carpeta, "documentos/despues.pdf").writeText("nuevo")
             File(pendiente, "estado.json").writeText(JSONObject().put("aplicada", false).put("archivos", JSONArray(nombres)).put("documentos", true).toString())
             RespaldoLocal.recuperarPendiente(ctx)
-            nombres.forEach { assertEquals("anterior-$it", File(carpeta, it).readText()) }
+            nombres.forEach { assertEquals(if (it == "solicitudes_funcionario.json") solicitudesAnteriores else "anterior-$it", File(carpeta, it).readText()) }
+            assertTrue(room.listar().isEmpty())
+            assertTrue(ctx.getSharedPreferences("aps_room", Context.MODE_PRIVATE).getBoolean("solicitudes_migradas", false))
             assertTrue(File(carpeta, "documentos/antes.pdf").exists()); assertFalse(File(carpeta, "documentos/despues.pdf").exists()); assertFalse(pendiente.exists())
             RespaldoLocal.recuperarPendiente(ctx)
         } finally { carpeta.deleteRecursively() }

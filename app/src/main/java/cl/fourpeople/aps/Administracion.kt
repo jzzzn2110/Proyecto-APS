@@ -36,11 +36,25 @@ data class BajaDocumental(
     val motivo: String
 )
 
+data class PropuestaExpediente(
+    val datos: ExpedienteLaboral,
+    val autor: String,
+    val fecha: String,
+    val estado: String = "Pendiente",
+    val revisor: String = "",
+    val revisadaEn: String = "",
+    val motivo: String = "",
+    val id: String = UUID.randomUUID().toString(),
+    val anterior: ExpedienteLaboral? = null
+)
+
 data class EstadoAdministracion(
     val expediente: ExpedienteLaboral = ExpedienteLaboral(),
     val cambios: List<CambioAdministrativo> = emptyList(),
     // Conserva el registro de los documentos dados de baja.
-    val bajas: List<BajaDocumental> = emptyList()
+    val bajas: List<BajaDocumental> = emptyList(),
+    val propuestaExpediente: PropuestaExpediente? = null,
+    val revisionesExpediente: List<PropuestaExpediente> = emptyList()
 ) {
     fun registrar(entidad: String, accion: String, motivo: String, antes: String, despues: String, responsable: String) =
         copy(cambios = cambios + CambioAdministrativo(UUID.randomUUID().toString(),
@@ -63,13 +77,13 @@ object DatosAdministracion {
         return estado.bajas.none { it.documentoId == id }
     }
 
-    // PERMISO: solo Administrativo puede editar o revisar aquí.
+    // Comprueba que el permiso corresponda al perfil de la sesión.
     private fun autorizar(contexto: Context, perfil: String, permiso: String) {
         val cuenta = ControlAcceso.exigir(contexto, permiso, expediente = true)
         require(AccesoCuentas.rolTexto(cuenta.rol) == perfil) { "El perfil no coincide con la sesión." }
     }
 
-    // Guarda nombre, cargo, contrato y fecha de ingreso.
+    // Envía los antecedentes a revisión; el expediente oficial todavía no cambia.
     suspend fun guardarExpediente(contexto: Context, perfil: String, nuevo: ExpedienteLaboral) {
         autorizar(contexto, perfil, "expedientes.editar")
         // reglas: comprueba los campos antes de guardar.
@@ -82,14 +96,57 @@ object DatosAdministracion {
             require(nuevo.run == estado.expediente.run && nuevo.centro == estado.expediente.centro && nuevo.usuario == estado.expediente.usuario) {
                 "Este perfil no puede cambiar RUN ni centro."
             }
-            // copy crea la nueva versión y conserva los demás datos.
-            val siguiente = estado.copy(expediente = nuevo.copy(
+            require(estado.propuestaExpediente?.estado != "Pendiente") {
+                "Ya hay una propuesta pendiente. Espera su revisión antes de enviar otra."
+            }
+            val datosPropuestos = nuevo.copy(
                 nombre = nuevo.nombre.trim(), cargo = nuevo.cargo.trim(),
-                contrato = nuevo.contrato.trim(), ingreso = nuevo.ingreso.trim()))
-                .registrar(nuevo.run, "EDITAR_EXPEDIENTE", "Actualización de antecedentes laborales",
-                    estado.expediente.toString(), nuevo.toString(), responsable = requireNotNull(ControlAcceso.perfil(contexto)).usuario)
+                contrato = nuevo.contrato.trim(), ingreso = nuevo.ingreso.trim())
+            val autor = requireNotNull(ControlAcceso.perfil(contexto)).usuario
+            // Archiva la revisión anterior; el expediente oficial todavía no cambia.
+            val anteriores = estado.revisionesExpediente + listOfNotNull(estado.propuestaExpediente)
+            val siguiente = estado.copy(
+                propuestaExpediente = PropuestaExpediente(datosPropuestos, autor,
+                    LocalDateTime.now().toString(), anterior = estado.expediente),
+                revisionesExpediente = anteriores
+            ).registrar(nuevo.run, "PROPONER_EXPEDIENTE", "Pendiente de revisión por RRHH",
+                estado.expediente.toString(), datosPropuestos.toString(), autor)
             PersistenciaDocumentos.guardar(contexto, DatosFuncionario.documentos.toList(), siguiente)
             // Actualiza la pantalla después de guardar correctamente.
+            estado = siguiente
+        }
+    }
+
+    suspend fun revisarExpediente(
+        contexto: Context,
+        aprobar: Boolean,
+        motivo: String,
+        propuestaId: String? = null
+    ) {
+        val actor = ControlAcceso.exigir(contexto, "expedientes.validar", expediente = true)
+        require(actor.rol == RolUsuario.RRHH) { "Solo RRHH puede revisar antecedentes oficiales." }
+        require(aprobar || motivo.trim().length in 10..500) { "El rechazo requiere un motivo de 10 a 500 caracteres." }
+        bloqueo.withLock {
+            val propuesta = requireNotNull(estado.propuestaExpediente) { "No hay una propuesta." }
+            require(propuestaId == null || propuesta.id == propuestaId) { "La propuesta cambió. Vuelve a abrirla." }
+            require(propuesta.estado == "Pendiente") { "La propuesta ya fue revisada." }
+            require(propuesta.autor != actor.usuario) { "Otro usuario de RRHH debe revisar tu propuesta." }
+            if (aprobar) require(propuesta.anterior == null || propuesta.anterior == estado.expediente) {
+                "Los antecedentes cambiaron. Rechaza esta propuesta y solicita una nueva."
+            }
+            val revisada = propuesta.copy(
+                estado = if (aprobar) "Aprobada" else "Rechazada",
+                revisor = actor.usuario,
+                revisadaEn = LocalDateTime.now().toString(),
+                motivo = if (aprobar) "Antecedentes aprobados por RRHH." else motivo.trim()
+            )
+            val siguiente = estado.copy(
+                expediente = if (aprobar) propuesta.datos else estado.expediente,
+                propuestaExpediente = revisada
+            ).registrar(propuesta.datos.run,
+                if (aprobar) "APROBAR_EXPEDIENTE" else "RECHAZAR_EXPEDIENTE", revisada.motivo,
+                estado.expediente.toString(), propuesta.datos.toString(), actor.usuario)
+            PersistenciaDocumentos.guardar(contexto, DatosFuncionario.documentos.toList(), siguiente)
             estado = siguiente
         }
     }
@@ -98,6 +155,7 @@ object DatosAdministracion {
     suspend fun revisar(contexto: Context, perfil: String, original: DocumentoFuncionario,
                         aprobar: Boolean, motivo: String) {
         autorizar(contexto, perfil, "documentos.revisar")
+        require(ControlAcceso.puedeVerDocumento(contexto, original)) { "Sin autorización para este documento." }
         // El rechazo necesita una explicación de 10 a 500 caracteres.
         require(aprobar || motivo.trim().length in 10..500) { "Motivo: entre 10 y 500 caracteres." }
         bloqueo.withLock {
@@ -109,9 +167,7 @@ object DatosAdministracion {
                 "El documento cambió o ya fue revisado. Vuelve a abrirlo."
             }
             // Cambia el estado y conserva el archivo y su historial.
-            val nuevo = original.copy(
-                estado = if (aprobar) EstadoDocumento.APROBADO else EstadoDocumento.RECHAZADO,
-                motivoRechazo = if (aprobar) "" else motivo.trim())
+            val nuevo = ReglasDocumentales.revisar(original, aprobar, motivo)
             // Reemplaza solo el documento con el mismo identificador.
             val lista = DatosFuncionario.documentos.map { if (it.id == original.id) nuevo else it }
             // Primero guarda en el teléfono y después actualiza la lista visible.
@@ -127,9 +183,10 @@ object DatosAdministracion {
     suspend fun corregirMetadatos(contexto: Context, perfil: String, original: DocumentoFuncionario,
                                   propuesta: DocumentoFuncionario, motivo: String) {
         autorizar(contexto, perfil, "expedientes.editar")
+        require(ControlAcceso.puedeVerDocumento(contexto, original) && ControlAcceso.puedeVerDocumento(contexto, propuesta)) { "Sin autorización para este documento." }
         require(motivo.trim().length in 10..500) { "Motivo: entre 10 y 500 caracteres." }
         require(propuesta.nombre.trim().length in 3..120) { "Nombre: entre 3 y 120 caracteres." }
-        require(propuesta.categoria in listOf("Contrato", "Anexo", "Capacitación", "Resolución", "Decreto", "Otro")) {
+        require(propuesta.categoria in listOf("Contrato", "Anexo", "Capacitación", "Resolución", "Decreto", "Licencia médica", "Antecedente sensible", "Otro")) {
             "Selecciona una categoría válida."
         }
         val fecha = LocalDate.parse(propuesta.fecha.trim(), formato)
@@ -147,11 +204,9 @@ object DatosAdministracion {
             require(DatosFuncionario.documentos.firstOrNull { it.id == original.id } == original) {
                 "El documento cambió. Vuelve a abrirlo."
             }
-            val nuevo = original.copy(nombre = propuesta.nombre.trim(), categoria = propuesta.categoria,
+            val nuevo = ReglasDocumentales.proponer(original, propuesta.copy(nombre = propuesta.nombre.trim(), categoria = propuesta.categoria,
                 fecha = fecha.format(formato), vencimiento = propuesta.vencimiento.trim(),
-                horas = if (propuesta.categoria == "Capacitación") propuesta.horas else null,
-                estado = EstadoDocumento.PENDIENTE, motivoRechazo = "", version = original.version + 1,
-                historial = original.historial + original.copy(historial = emptyList()))
+                horas = if (propuesta.categoria == "Capacitación") propuesta.horas else null))
             val lista = DatosFuncionario.documentos.map { if (it.id == original.id) nuevo else it }
             val siguiente = estado.registrar(original.id, "CORREGIR_METADATOS", motivo.trim(),
                 original.copy(historial = emptyList()).toString(), nuevo.copy(historial = emptyList()).toString(), responsable = requireNotNull(ControlAcceso.perfil(contexto)).usuario)
@@ -169,8 +224,9 @@ object DatosAdministracion {
         original: DocumentoFuncionario,
         motivo: String
     ) {
-        // Solo el perfil Administrativo puede dar documentos de baja.
+        // La baja también necesita autorización sobre el contenido del documento.
         autorizar(contexto, perfil, "documentos.baja")
+        require(ControlAcceso.puedeVerDocumento(contexto, original)) { "Sin autorización para este documento." }
         val motivoLimpio = motivo.trim()
         require(motivoLimpio.length in 10..500) {
             "Motivo: entre 10 y 500 caracteres."

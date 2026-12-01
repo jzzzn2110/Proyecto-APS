@@ -78,7 +78,7 @@ object DatosSeguridad {
 
     private fun evento(responsable: String, incidente: IncidenteSeguridad, accion: String, detalle: String): EventoAuditoria {
         val cuenta = PerfilesCompartidos.perfiles.first { it.usuario == incidente.usuario }
-        return EventoAuditoria(usuario = responsable, rol = "TI / Admin", entidadId = incidente.id,
+        return EventoAuditoria(usuario = responsable, rol = PerfilesCompartidos.perfiles.firstOrNull { it.usuario == responsable }?.let { AccesoCuentas.rolTexto(it.rol) } ?: "Sistema", entidadId = incidente.id,
             entidad = incidente.titulo, accion = accion, centro = cuenta.centro, categoria = "Incidente",
             titular = cuenta.nombre, run = cuenta.run.orEmpty(), detalle = "Cuenta: ${cuenta.usuario} · $detalle")
     }
@@ -116,8 +116,9 @@ object DatosSeguridad {
         require(original.usuario != responsable) { "No puedes bloquear o reactivar tu propia cuenta desde un incidente." }
         require(motivo.trim().length in 10..1000) { "El motivo debe tener entre 10 y 1000 caracteres." }
         require((original.usuario in estado.bloqueadas) != bloquearCuenta) { "El estado de la cuenta ya cambió. Vuelve a abrir el incidente." }
+        // Impide bloquear al último administrador que puede recuperar las cuentas.
         if (bloquearCuenta) require(PerfilesCompartidos.perfiles.any {
-            it.usuario != original.usuario && it.activa && it.usuario !in estado.bloqueadas && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos
+            it.usuario != original.usuario && it.activa && it.usuario !in estado.bloqueadas && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos
         }) { "Debe quedar una cuenta activa con permiso para administrar usuarios." }
         val accion = if (bloquearCuenta) "Bloqueó cuenta" else "Reactivó cuenta"
         val nuevo = original.copy(seguimiento = original.seguimiento +

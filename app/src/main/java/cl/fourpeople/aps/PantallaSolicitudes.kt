@@ -56,7 +56,9 @@ fun PantallaSolicitudes(
     var seleccionadoId by rememberSaveable(solicitudInicialId) {
         mutableStateOf(solicitudInicialId)
     }
-    val solicitudes = DatosSolicitudes.estado.solicitudes
+    // La pantalla envía eventos al ViewModel; el Repository valida y escribe en Room.
+    val vm = recordarSolicitudesViewModel()
+    val solicitudes by vm.solicitudes.collectAsState()
     // El filtro separa las solicitudes en revisión de las que ya tienen una resolución.
     val visibles = solicitudes.filter {
         when (filtro) {
@@ -139,6 +141,7 @@ fun PantallaSolicitudes(
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EtiquetaSolicitud(solicitud.estado)
+                    AccionesSolicitud(solicitud, vm) { seleccionadoId = null }
                     Text("Folio: ${solicitud.id}", fontSize = 12.sp)
                     Text("Desde: ${fechaSolicitud(solicitud.desde)}")
                     Text("Hasta: ${fechaSolicitud(solicitud.hasta)}")

@@ -28,6 +28,16 @@ object ControlAcceso {
         require(puede(contexto, permiso, expediente, propio)) { "Tu cuenta no tiene permiso para esta acción o este expediente." }
         return requireNotNull(perfil(contexto))
     }
+    // Comprueba centro/titular y, para categorías sensibles, la autorización de RRHH.
+    // Se usa también al ejecutar la acción: ocultar un botón no basta para autorizarla.
+    fun puedeVerDocumento(contexto: Context, documento: DocumentoFuncionario): Boolean {
+        val cuenta = perfil(contexto) ?: return false
+        val propio = cuenta.rol == RolUsuario.FUNCIONARIO
+        val acceso = if (propio) puede(contexto, "documentos.propios", propio = true) else puede(contexto, "expedientes.leer", expediente = true)
+        val sensible = ReglasDocumentales.esSensible(documento)
+        return acceso && (!sensible || propio || (cuenta.rol == RolUsuario.RRHH && cuenta.puede("documentos.sensibles")))
+    }
+    fun puedeCargar(contexto: Context) = puede(contexto, "documentos.propios", propio = true) || puede(contexto, "documentos.cargar", expediente = true)
     fun avisos(contexto: Context) = avisosFuncionario().filter {
         puede(contexto, if (it.grupo == "DOCUMENTOS") "documentos.propios" else "solicitudes.propias", propio = true)
     }

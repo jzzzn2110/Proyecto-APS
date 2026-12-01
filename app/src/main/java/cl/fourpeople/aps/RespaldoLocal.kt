@@ -22,7 +22,7 @@ object RespaldoLocal {
     private const val PENDIENTE = "restauracion_pendiente"
 
     private fun eventoRespaldo(actor: PerfilUsuario, accion: String) = EventoAuditoria(
-        usuario = actor.usuario, rol = "TI / Admin", entidadId = "RESPALDO-APS", entidad = "Respaldo completo",
+        usuario = actor.usuario, rol = AccesoCuentas.rolTexto(actor.rol), entidadId = "RESPALDO-APS", entidad = "Respaldo completo",
         accion = accion, centro = "Nivel central", categoria = "Respaldo", titular = actor.nombre, run = "")
 
     private fun hash(archivo: File): String {
@@ -136,7 +136,9 @@ object RespaldoLocal {
         val idsAuditoria = (AuditoriaLocal.leer(raices.getValue(nombres[0]).optJSONArray("auditoria")) + solicitudes.auditoria + seguridad.auditoria + usuarios.auditoria).map { it.id }.toSet()
         require(seguridad.bloqueadas.all { it in cuentas } && seguridad.incidentes.all { it.usuario in cuentas && idsAuditoria.containsAll(it.eventosIds) }) { "El respaldo contiene referencias de seguridad incompletas." }
         require(CodecAdministracion.leer(raices.getValue(nombres[0]).optJSONObject("administracion")).expediente.usuario in cuentas) { "Falta la cuenta del titular del expediente." }
-        require(usuarios.usuarios.any { it.activa && it.usuario !in seguridad.bloqueadas && it.rol == RolUsuario.TI && "usuarios.gestionar" in it.permisos }) { "El respaldo no conserva una cuenta activa de administración." }
+        // Un respaldo debe conservar una cuenta que pueda administrar usuarios;
+        // el perfil TI de soporte ya no hereda esa capacidad.
+        require(usuarios.usuarios.any { it.activa && it.usuario !in seguridad.bloqueadas && it.rol == RolUsuario.ADMIN_SISTEMA && "usuarios.gestionar" in it.permisos }) { "El respaldo no conserva una cuenta activa de administración." }
         raices.forEach { (nombre, raiz) ->
             referencias(raiz) { dato, clave ->
                 val archivo = nombreAdjunto(dato.getString(clave))
@@ -146,6 +148,19 @@ object RespaldoLocal {
             File(carpeta, nombre).writeText(raiz.toString(), Charsets.UTF_8)
         }
         File(carpeta, "documentos").mkdirs()
+    }
+
+    // El JSON restaurado define el conjunto exacto de solicitudes. Reemplazar todas
+    // las filas en una transacción retira también las creadas después del respaldo.
+    // El llamador ya mantiene el bloqueo compartido; no debemos adquirirlo otra vez.
+    private suspend fun sincronizarSolicitudesRoom(contexto: Context) {
+        val archivo = File(contexto.filesDir, "solicitudes_funcionario.json")
+        val solicitudes = if (archivo.isFile) DatosSolicitudes.leer(json(archivo)).solicitudes else emptyList()
+        SolicitudesRepository(ApsDatabase.obtener(contexto).solicitudDao()).reemplazar(solicitudes)
+        // Solo marcamos la migración después de guardar Room correctamente, para que
+        // la próxima carga no importe otra vez un JSON que ya quedó sincronizado.
+        check(contexto.getSharedPreferences("aps_room", Context.MODE_PRIVATE).edit()
+            .putBoolean("solicitudes_migradas", true).commit()) { "No se pudo guardar la marca de sincronización de solicitudes." }
     }
 
     suspend fun restaurar(contexto: Context, respaldo: File) = withContext(Dispatchers.IO) {
@@ -176,6 +191,9 @@ object RespaldoLocal {
                 if (documentos.exists()) check(documentos.renameTo(File(pendiente, "documentos"))) { "No se pudieron preparar los adjuntos actuales." }
                 check(File(temporal, "documentos").renameTo(documentos)) { "No se pudieron restaurar los adjuntos." }
                 nombres.forEach { escribir(File(contexto.filesDir, it), File(temporal, it).readBytes()) }
+                // La restauración queda aplicada solo cuando JSON y Room coinciden.
+                // Si falla esta sincronización, el catch recupera ambos estados anteriores.
+                sincronizarSolicitudesRoom(contexto)
                 marca.put("aplicada", true)
                 escribir(File(pendiente, "estado.json"), marca.toString().toByteArray())
                 SesionLocal.limpiar(contexto)
@@ -190,7 +208,7 @@ object RespaldoLocal {
     suspend fun recuperarPendiente(contexto: Context) = withContext(Dispatchers.IO) {
         AlmacenamientoAps.bloqueo.withLock { recuperarBajoBloqueo(contexto) }
     }
-    private fun recuperarBajoBloqueo(contexto: Context) {
+    private suspend fun recuperarBajoBloqueo(contexto: Context) {
         val pendiente = File(contexto.filesDir, PENDIENTE)
         if (!pendiente.exists()) return
         val atomico = AtomicFile(File(pendiente, "estado.json"))
@@ -209,6 +227,9 @@ object RespaldoLocal {
                 check(!documentos.exists() || documentos.deleteRecursively())
                 check(anterioresDocs.renameTo(documentos))
             } else if (!marca.getBoolean("documentos")) check(!documentos.exists() || documentos.deleteRecursively())
+            // Tras una interrupción también revertimos Room desde el JSON anterior.
+            // Conservamos la marca pendiente si falla, para reintentar al abrir la app.
+            sincronizarSolicitudesRoom(contexto)
         }
         marca.put("aplicada", true)
         escribir(File(pendiente, "estado.json"), marca.toString().toByteArray())

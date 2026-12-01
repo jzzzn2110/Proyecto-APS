@@ -13,7 +13,9 @@ fun BajasAdministrativas() {
     Text("Bajas documentales")
     if (DatosAdministracion.estado.bajas.isEmpty()) Text("No hay bajas registradas.")
     DatosAdministracion.estado.bajas.asReversed().forEach { baja ->
+        val contexto = androidx.compose.ui.platform.LocalContext.current
         val documento = DatosFuncionario.documentos.firstOrNull { it.id == baja.documentoId }
+        if (documento == null || !ControlAcceso.puedeVerDocumento(contexto, documento)) return@forEach
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(documento?.nombre ?: baja.documentoId)

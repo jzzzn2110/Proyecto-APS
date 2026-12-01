@@ -4,13 +4,19 @@ MVP académico para gestionar documentos y solicitudes de funcionarios de Atenci
 
 ## Estado de esta rama
 
+La rama `jhon/commit-1-2-acceso-crud` combina los pasos 1 y 2 de la guía en un solo commit: separación de perfiles/permisos y CRUD de solicitudes con Compose, ViewModel, Repository y Room. El código incluye comentarios sobre autorización, migración de cuentas, validación y persistencia.
+
+Los menús REST, el historial documental independiente y la revisión de antecedentes oficiales de RRHH corresponden a pasos posteriores. La sincronización de Room al restaurar un respaldo se implementa en el paso 3; esta rama todavía conserva el comportamiento de restauración de la base.
+
+### Validación histórica de la base
+
 `release/validacion` reúne el trabajo integrado de `feature/administracion-ti`, que incluye las ramas anteriores. El código `9a625dd` se comprobó el **3 de noviembre de 2026**: aplicación y APK de pruebas compilados, **24 pruebas unitarias y 10 pruebas en emulador aprobadas**, sin fallos ni pruebas omitidas. Android Lint terminó con **0 errores y 26 advertencias pendientes**.
 
 Consultar el [informe de validación de esta rama](docs/VALIDACION_RAMA.md) para conocer el entorno, las evidencias y los límites de las comprobaciones. Los resultados corresponden al MVP y a los recorridos probados.
 
 ## Descripción
 
-El proyecto reúne los flujos de Funcionario, Administrativo, Jefatura y TI / Admin. TI permite consultar auditoría, exportar CSV, gestionar incidentes, administrar cuentas y permisos y crear o restaurar respaldos ZIP.
+El proyecto conserva los flujos de Funcionario, Administrativo y Jefatura. Separa Administración del sistema, que gestiona cuentas y respaldos, de TI / Ciberseguridad, que consulta auditoría y gestiona incidentes. El contrato de acceso de Recursos Humanos queda preparado para su flujo documental posterior.
 
 ## Ejecutar el proyecto
 
@@ -30,7 +36,9 @@ Todas usan la contraseña **`Contraseña123#`**. Seleccionar el rol correspondie
 | `c.rojas` | Funcionario | Expediente ficticio de Camila, documentos y solicitudes |
 | `administrativo` | Administrativo | Revisar, rechazar y aprobar documentos |
 | `jefatura` | Jefatura | Revisar y resolver solicitudes |
-| `d.herrera` | TI / Admin | Auditoría, incidentes, usuarios y respaldos |
+| `d.herrera` | Administrador del sistema | Auditoría, usuarios, permisos y respaldos |
+| `soporte.ti` | TI / Ciberseguridad | Auditoría e incidentes |
+| `rrhh` | Recursos Humanos | Cuenta y permisos preparados; revisión oficial en un paso posterior |
 
 Las cuentas nuevas de Funcionario no heredan el expediente de Camila. Este MVP contiene un expediente de demostración; crear una cuenta no crea un expediente adicional. Una cuenta inactiva o bloqueada no puede iniciar sesión. El rol elegido debe coincidir con el de la cuenta.
 
@@ -73,12 +81,13 @@ Los archivos Kotlin están en `app/src/main/java/cl/fourpeople/aps`. `MainActivi
 | `ControlAcceso` | Verificar cuenta, rol, permisos, centro y titular del expediente |
 | `DatosFuncionario` y `PersistenciaDocumentos` | Documentos, versiones y expediente |
 | `DatosSolicitudes` y `ReglasSolicitudes` | Solicitudes, estados, solapamientos y saldos |
+| `SolicitudesViewModel`, `SolicitudesRepository` y `SolicitudDao` | CRUD de solicitudes y estado observable de Room |
 | `DatosSeguridad` | Incidentes y bloqueo de cuentas |
 | `DatosUsuarios` | Usuarios, permisos y política de días |
 | `AuditoriaLocal` | Reunir eventos y generar consultas y CSV |
 | `RespaldoLocal` | Exportar, validar, restaurar y recuperar respaldos |
 
-Los datos se guardan en el almacenamiento privado de Android: `expediente_funcionario.json`, `solicitudes_funcionario.json`, `seguridad_ti.json`, `usuarios_ti.json` y los adjuntos en `documentos/`. Desinstalar la aplicación elimina sus datos locales; exportar un respaldo antes si se desea conservar la demostración.
+Los datos se guardan en el almacenamiento privado de Android: `aps.sqlite` para solicitudes, `expediente_funcionario.json`, `solicitudes_funcionario.json`, `seguridad_ti.json`, `usuarios_ti.json` y los adjuntos en `documentos/`. El JSON de solicitudes conserva el formato de respaldo; el Repository coordina sus cambios con Room. Desinstalar la aplicación elimina sus datos locales; exportar un respaldo antes si se desea conservar la demostración.
 
 El respaldo ZIP incluye los cuatro JSON, los adjuntos actuales e históricos y un manifiesto SHA-256. Se validan rutas, tamaños, integridad, referencias y la existencia de un administrador habilitado antes de aplicar la restauración. El límite es 200 MB y 2000 archivos de datos, más el manifiesto. Se conserva la auditoría actual al combinar eventos por ID y se registra la restauración. Un registro de recuperación permite revertir una restauración interrumpida al iniciar la aplicación. Los respaldos son manuales y no incluyen la sesión.
 
@@ -86,7 +95,7 @@ El respaldo ZIP incluye los cuatro JSON, los adjuntos actuales e históricos y u
 
 La autenticación es de demostración. No hay integración con SharePoint, Microsoft 365, servidor institucional ni sincronización entre dispositivos. Los permisos se comprueban dentro de la aplicación; no sustituyen autorización en un servidor.
 
-Los cuatro roles implementados cubren el circuito descrito. Las pantallas de RRHH y Supervisor del contexto amplio quedan pendientes. La búsqueda corresponde al expediente de demostración y no a un repositorio institucional con múltiples expedientes. La aprobación documental corresponde a Administrativo; Jefatura resuelve solicitudes.
+Los seis perfiles de acceso están definidos, con Administración del sistema separada de TI. Las pantallas específicas de RRHH y Supervisor del contexto amplio quedan pendientes. La búsqueda corresponde al expediente de demostración y no a un repositorio institucional con múltiples expedientes. La aprobación documental corresponde a Administrativo; Jefatura resuelve solicitudes.
 
 Los avisos de vencimiento se muestran dentro de la aplicación; no hay notificaciones programadas de Android. Tampoco se implementaron cierre por inactividad, cifrado propio de los archivos ni respaldos periódicos. La auditoría es de solo lectura en la interfaz, pero no ofrece inmutabilidad garantizada por un servidor y no registra todas las previsualizaciones ni intentos fallidos de acceso.
 

@@ -115,7 +115,6 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             PropuestaExpedienteCard(ocupado) { id, aprobar, razon ->
                 ejecutar { DatosAdministracion.revisarExpediente(contexto, aprobar, razon, id) }
             }
-            OutlinedButton(onClick = onSalir, enabled = !ocupado) { Text("Cerrar sesión") }
             // En este primer avance, Jefatura tiene una vista provisional.
             if (perfil == "Jefatura") {
                 Text("Solicitudes recibidas: ${DatosSolicitudes.estado.solicitudes.size}")
@@ -171,6 +170,17 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             }
             mensaje?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
             if (!editandoExpediente && documento == null) error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(
+                onClick = onSalir,
+                enabled = !ocupado,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Text("Cerrar sesión")
+            }
         }
     }
 

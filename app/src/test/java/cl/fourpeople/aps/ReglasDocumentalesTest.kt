@@ -45,4 +45,11 @@ class ReglasDocumentalesTest {
             ReglasDocumentales.diferencias(aprobada, aprobada.copy(horas = 20))
         )
     }
+
+    @Test fun cambiarCategoriaNoDesprotegeUnaVersionSensible() {
+        val sensible = aprobada.copy(categoria = "Licencia médica")
+        val reclasificada = ReglasDocumentales.proponer(sensible, sensible.copy(categoria = "Otro"))
+        assertTrue(ReglasDocumentales.esSensible(reclasificada))
+        assertFalse(ReglasDocumentales.esSensible(aprobada))
+    }
 }

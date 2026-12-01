@@ -23,9 +23,11 @@ object DescargasDocumento {
     }
     suspend fun exportar(contexto: Context, documento: DocumentoFuncionario, destino: Uri) {
         val evento = withContext(Dispatchers.IO) { AlmacenamientoAps.bloqueo.withLock {
+            require(ControlAcceso.puedeVerDocumento(contexto, documento)) { "Sin autorización para este documento." }
             require(permitida(contexto)) { "Tu cuenta no tiene permiso para descargar este documento." }
             val actual = DatosFuncionario.documentos.firstOrNull { it.id == documento.id && DatosAdministracion.activo(it.id) }
                 ?: error("El documento ya no está disponible.")
+            require(ControlAcceso.puedeVerDocumento(contexto, actual)) { "Sin autorización para este expediente documental." }
             require(documento in listOf(actual) + actual.historial) { "El documento cambió. Vuelve a abrirlo." }
             val direccion = Uri.parse(documento.archivoUri)
             require(direccion.scheme == "file") { "El documento no tiene archivo adjunto." }
@@ -44,7 +46,7 @@ object DescargasDocumento {
 internal fun DescargarDocumento(documento: DocumentoFuncionario) {
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
-    if (!DescargasDocumento.permitida(contexto) || documento.archivoUri.isBlank()) return
+    if (!DescargasDocumento.permitida(contexto) || !ControlAcceso.puedeVerDocumento(contexto, documento) || documento.archivoUri.isBlank()) return
     var mensaje by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
     var pendiente by rememberSaveable { mutableStateOf<String?>(null) }

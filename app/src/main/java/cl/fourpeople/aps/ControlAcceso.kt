@@ -34,7 +34,7 @@ object ControlAcceso {
         val cuenta = perfil(contexto) ?: return false
         val propio = cuenta.rol == RolUsuario.FUNCIONARIO
         val acceso = if (propio) puede(contexto, "documentos.propios", propio = true) else puede(contexto, "expedientes.leer", expediente = true)
-        val sensible = documento.categoria in setOf("Licencia médica", "Antecedente sensible")
+        val sensible = ReglasDocumentales.esSensible(documento)
         return acceso && (!sensible || propio || (cuenta.rol == RolUsuario.RRHH && cuenta.puede("documentos.sensibles")))
     }
     fun puedeCargar(contexto: Context) = puede(contexto, "documentos.propios", propio = true) || puede(contexto, "documentos.cargar", expediente = true)

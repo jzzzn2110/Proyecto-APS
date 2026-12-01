@@ -53,10 +53,13 @@ fun avisosFuncionario(hoy: LocalDate = LocalDate.now()): List<AvisoFuncionario> 
                 "$base:pendiente", "Documento pendiente",
                 "«${documento.nombre}» está pendiente de validación.",
                 "DOCUMENTOS", documento.id, Color(0xFF24518A), "▤"))
-            EstadoDocumento.APROBADO -> Unit
+            EstadoDocumento.APROBADO -> avisos.add(AvisoFuncionario(
+                "$base:aprobado", "Documento aprobado",
+                "«${documento.nombreVigente}» fue aprobado.",
+                "DOCUMENTOS", documento.id, Color(0xFF115D55), "✓"))
         }
         // Añade un aviso si el documento ya venció o faltan como máximo 30 días.
-        val vencimiento = runCatching { LocalDate.parse(documento.vencimiento, formato) }.getOrNull()
+        val vencimiento = runCatching { LocalDate.parse((documento.vigente ?: documento).vencimiento, formato) }.getOrNull()
         if (vencimiento != null) {
             val dias = ChronoUnit.DAYS.between(hoy, vencimiento)
             if (dias <= 30) {
@@ -64,9 +67,9 @@ fun avisosFuncionario(hoy: LocalDate = LocalDate.now()): List<AvisoFuncionario> 
                     "$base:vencimiento:$vencimiento:${if (dias < 0) "vencido" else "proximo"}",
                     if (dias < 0) "Documento vencido" else "Documento por vencer",
                     when {
-                        dias < 0 -> "«${documento.nombre}» venció el ${documento.vencimiento}."
-                        dias == 0L -> "«${documento.nombre}» vence hoy."
-                        else -> "«${documento.nombre}» vence en $dias días."
+                        dias < 0 -> "«${documento.nombreVigente}» venció el ${(documento.vigente ?: documento).vencimiento}."
+                        dias == 0L -> "«${documento.nombreVigente}» vence hoy."
+                        else -> "«${documento.nombreVigente}» vence en $dias días."
                     }, "DOCUMENTOS", documento.id, Color(0xFF8B5200), "◷"
                 ))
             }

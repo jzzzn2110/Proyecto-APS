@@ -98,6 +98,7 @@ object DatosAdministracion {
     suspend fun revisar(contexto: Context, perfil: String, original: DocumentoFuncionario,
                         aprobar: Boolean, motivo: String) {
         autorizar(contexto, perfil, "documentos.revisar")
+        require(ControlAcceso.puedeVerDocumento(contexto, original)) { "Sin autorización para este documento." }
         // El rechazo necesita una explicación de 10 a 500 caracteres.
         require(aprobar || motivo.trim().length in 10..500) { "Motivo: entre 10 y 500 caracteres." }
         bloqueo.withLock {
@@ -109,9 +110,7 @@ object DatosAdministracion {
                 "El documento cambió o ya fue revisado. Vuelve a abrirlo."
             }
             // Cambia el estado y conserva el archivo y su historial.
-            val nuevo = original.copy(
-                estado = if (aprobar) EstadoDocumento.APROBADO else EstadoDocumento.RECHAZADO,
-                motivoRechazo = if (aprobar) "" else motivo.trim())
+            val nuevo = ReglasDocumentales.revisar(original, aprobar, motivo)
             // Reemplaza solo el documento con el mismo identificador.
             val lista = DatosFuncionario.documentos.map { if (it.id == original.id) nuevo else it }
             // Primero guarda en el teléfono y después actualiza la lista visible.
@@ -127,9 +126,10 @@ object DatosAdministracion {
     suspend fun corregirMetadatos(contexto: Context, perfil: String, original: DocumentoFuncionario,
                                   propuesta: DocumentoFuncionario, motivo: String) {
         autorizar(contexto, perfil, "expedientes.editar")
+        require(ControlAcceso.puedeVerDocumento(contexto, original) && ControlAcceso.puedeVerDocumento(contexto, propuesta)) { "Sin autorización para este documento." }
         require(motivo.trim().length in 10..500) { "Motivo: entre 10 y 500 caracteres." }
         require(propuesta.nombre.trim().length in 3..120) { "Nombre: entre 3 y 120 caracteres." }
-        require(propuesta.categoria in listOf("Contrato", "Anexo", "Capacitación", "Resolución", "Decreto", "Otro")) {
+        require(propuesta.categoria in listOf("Contrato", "Anexo", "Capacitación", "Resolución", "Decreto", "Licencia médica", "Antecedente sensible", "Otro")) {
             "Selecciona una categoría válida."
         }
         val fecha = LocalDate.parse(propuesta.fecha.trim(), formato)
@@ -147,11 +147,9 @@ object DatosAdministracion {
             require(DatosFuncionario.documentos.firstOrNull { it.id == original.id } == original) {
                 "El documento cambió. Vuelve a abrirlo."
             }
-            val nuevo = original.copy(nombre = propuesta.nombre.trim(), categoria = propuesta.categoria,
+            val nuevo = ReglasDocumentales.proponer(original, propuesta.copy(nombre = propuesta.nombre.trim(), categoria = propuesta.categoria,
                 fecha = fecha.format(formato), vencimiento = propuesta.vencimiento.trim(),
-                horas = if (propuesta.categoria == "Capacitación") propuesta.horas else null,
-                estado = EstadoDocumento.PENDIENTE, motivoRechazo = "", version = original.version + 1,
-                historial = original.historial + original.copy(historial = emptyList()))
+                horas = if (propuesta.categoria == "Capacitación") propuesta.horas else null))
             val lista = DatosFuncionario.documentos.map { if (it.id == original.id) nuevo else it }
             val siguiente = estado.registrar(original.id, "CORREGIR_METADATOS", motivo.trim(),
                 original.copy(historial = emptyList()).toString(), nuevo.copy(historial = emptyList()).toString(), responsable = requireNotNull(ControlAcceso.perfil(contexto)).usuario)
@@ -171,6 +169,7 @@ object DatosAdministracion {
     ) {
         // Solo el perfil Administrativo puede dar documentos de baja.
         autorizar(contexto, perfil, "documentos.baja")
+        require(ControlAcceso.puedeVerDocumento(contexto, original)) { "Sin autorización para este documento." }
         val motivoLimpio = motivo.trim()
         require(motivoLimpio.length in 10..500) {
             "Motivo: entre 10 y 500 caracteres."

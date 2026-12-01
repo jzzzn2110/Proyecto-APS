@@ -28,7 +28,7 @@ fun EditorMetadatos(original: DocumentoFuncionario, ocupado: Boolean, error: Str
                 Text("Se conserva el archivo. El cambio crea otra versión pendiente de revisión.")
                 OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre del documento") }, enabled = !ocupado)
                 // Categorías que el usuario puede seleccionar.
-                listOf("Contrato", "Anexo", "Capacitación", "Resolución", "Decreto", "Otro").forEach { opcion ->
+                listOf("Contrato", "Anexo", "Capacitación", "Resolución", "Decreto", "Licencia médica", "Antecedente sensible", "Otro").forEach { opcion ->
                     FilterChip(selected = categoria == opcion, onClick = { categoria = opcion },
                         label = { Text(opcion) }, enabled = !ocupado)
                 }
@@ -56,7 +56,13 @@ fun HistorialAdministrativo() {
     HorizontalDivider()
     Text("Historial administrativo")
     if (DatosAdministracion.estado.cambios.isEmpty()) Text("Todavía no hay cambios registrados.")
-    DatosAdministracion.estado.cambios.asReversed().forEach { cambio ->
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    DatosAdministracion.estado.cambios.asReversed().filter { cambio ->
+        val documento = DatosFuncionario.documentos.firstOrNull { it.id == cambio.entidad }
+        if (documento != null) ControlAcceso.puedeVerDocumento(contexto, documento)
+        else cambio.entidad == DatosAdministracion.estado.expediente.run &&
+            ControlAcceso.puede(contexto, "expedientes.leer", expediente = true)
+    }.forEach { cambio ->
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${cambio.accion} · ${cambio.entidad}")

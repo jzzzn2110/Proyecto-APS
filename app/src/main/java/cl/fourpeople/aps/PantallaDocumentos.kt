@@ -275,7 +275,7 @@ fun PantallaDocumentos(
     seleccionado?.let { documento ->
         // Permite consultar versiones anteriores sin reemplazar la versión vigente del documento.
         var versionVista by rememberSaveable(documento.id, documento.version) {
-            mutableIntStateOf(documento.version)
+            mutableIntStateOf(documento.vigente?.version ?: documento.version)
         }
         val vista = if (versionVista == documento.version) {
             documento
@@ -285,7 +285,7 @@ fun PantallaDocumentos(
 
         AlertDialog(
             onDismissRequest = { seleccionadoId = null },
-            title = { Text(documento.nombre) },
+            title = { Text(documento.nombreVigente) },
             text = {
                 Column(
                     modifier = Modifier.heightIn(max = 440.dp)
@@ -295,15 +295,12 @@ fun PantallaDocumentos(
                     RegistrarConsulta(vista)
                     Text("Identificador: ${documento.id}", fontSize = 12.sp)
                     Text(
-                        if (vista.version == documento.version) {
-                            "Versión ${vista.version} · vigente"
-                        } else {
-                            "Versión ${vista.version} · anterior"
-                        },
+                        documento.etiquetaVersion(vista.version),
                         fontWeight = FontWeight.Bold
                     )
 
                     if (documento.historial.isNotEmpty()) {
+                        Text("Propuesta: ${documento.etiquetaVersion(documento.version)}")
                         Text("Historial de versiones", fontWeight = FontWeight.SemiBold)
                         Row(
                             modifier = Modifier.fillMaxWidth()
@@ -317,11 +314,7 @@ fun PantallaDocumentos(
                                     onClick = { versionVista = version.version },
                                     label = {
                                         Text(
-                                            if (version.version == documento.version) {
-                                                "v${version.version} · vigente"
-                                            } else {
-                                                "v${version.version}"
-                                            }
+                                            documento.etiquetaVersion(version.version)
                                         )
                                     }
                                 )

@@ -70,7 +70,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
 
     // Usa los datos compartidos; no crea otra lista de documentos.
     val expediente = DatosAdministracion.estado.expediente
-    val documento = DatosFuncionario.documentosActivos.firstOrNull { it.id == documentoId }
+    val documento = DatosFuncionario.documentosActivos.filter { ControlAcceso.puedeVerDocumento(contexto, it) }.firstOrNull { it.id == documentoId }
 
     // Los botones usan esta función para guardar y mostrar errores.
     fun ejecutar(tarea: suspend () -> Unit) {
@@ -126,7 +126,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
                         }
                     }
                     // Dibuja una tarjeta por cada documento del funcionario.
-                    DatosFuncionario.documentosActivos.filter { item ->
+                    DatosFuncionario.documentosActivos.filter { ControlAcceso.puedeVerDocumento(contexto, it) }.filter { item ->
                         (filtroCategoria == "Todas" || item.categoria == filtroCategoria) &&
                             (filtroEstado == "Todos" || item.estado.texto == filtroEstado)
                     }.forEach { item ->
@@ -138,7 +138,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
                             }
                         }
                     }
-                    if (DatosFuncionario.documentosActivos.none { item ->
+                    if (DatosFuncionario.documentosActivos.filter { ControlAcceso.puedeVerDocumento(contexto, it) }.none { item ->
                             (filtroCategoria == "Todas" || item.categoria == filtroCategoria) &&
                                 (filtroEstado == "Todos" || item.estado.texto == filtroEstado)
                         }) Text("No hay documentos con los filtros seleccionados.", color = MaterialTheme.colorScheme.onSurfaceVariant)

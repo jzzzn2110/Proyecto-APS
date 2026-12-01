@@ -33,6 +33,12 @@ data class CambioDocumento(
 )
 
 object ReglasDocumentales {
+    // Reclasificar un documento no vuelve públicos sus antecedentes sensibles.
+    fun esSensible(documento: DocumentoFuncionario): Boolean =
+        (listOf(documento) + documento.historial).any {
+            it.categoria in setOf("Licencia médica", "Antecedente sensible")
+        }
+
     fun campos(documento: DocumentoFuncionario): Map<String, String> = linkedMapOf(
         "Nombre" to documento.nombre,
         "Categoría" to documento.categoria,

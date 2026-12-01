@@ -115,7 +115,9 @@ class UsuariosRespaldoTest {
             zip = respaldoCompleto
             // Esta solicitud posterior debe desaparecer de Room al volver al respaldo.
             SesionLocal.guardar(ctx, "c.rojas", "Funcionario")
-            DatosSolicitudes.enviar(ctx, SolicitudFuncionario("SOL-POSTERIOR", TipoSolicitud.OTRO, fecha, fecha,
+            // Otra fecha evita que la regla de solapamiento impida probar la restauración.
+            val fechaPosterior = LocalDate.parse(fecha).plusDays(1).toString()
+            DatosSolicitudes.enviar(ctx, SolicitudFuncionario("SOL-POSTERIOR", TipoSolicitud.OTRO, fechaPosterior, fechaPosterior,
                 JornadaSolicitud.COMPLETA, "Solicitud posterior al respaldo", java.time.LocalDateTime.now().toString()))
             SesionLocal.guardar(ctx, "d.herrera", "Administrador del sistema")
             ZipFile(respaldoCompleto).use { respaldo -> assertNotNull(respaldo.getEntry("documentos/anterior.pdf")); assertNotNull(respaldo.getEntry("usuarios_ti.json")) }

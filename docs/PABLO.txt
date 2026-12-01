@@ -1,0 +1,87 @@
+APORTE DE PABLO — VERSIONES, HISTORIAL Y REVISIÓN RRHH
+
+Rama: pablo/versiones-e-historial
+Base: feature/respaldo-y-catalogo, commit 3c81eea de Jhon.
+Identidad Git: P4bloo0. Cambios preparados con asistencia de Codex.
+
+LOS CUATRO COMMITS
+
+1. Agregar reglas de versiones documentales
+   Una propuesta no sustituye el documento aprobado. La aprobación publica la
+   nueva versión; el rechazo conserva la anterior y permite corregir y reenviar.
+
+2. Aplicar versiones vigentes y permisos en documentos
+   Las pantallas distinguen propuesta y versión aprobada. Los permisos se aplican
+   a descargas, bajas e historial administrativo. Una versión sensible sigue
+   protegida aunque después se cambie la categoría del documento.
+
+3. Agregar historial de cambios documentales
+   Registra autor, rol, fecha, motivo, versiones y diferencias por campo. El
+   historial se guarda junto al documento y se consulta en una pantalla propia.
+
+4. Agregar revisión de antecedentes por RRHH
+   Los cambios de nombre/cargo/contrato/ingreso quedan pendientes. RRHH aprueba
+   o rechaza con motivo. No se reemplaza una propuesta pendiente ni se permite
+   que el autor la apruebe. Las revisiones anteriores permanecen consultables y
+   el autor ve el aviso de resolución dentro de su panel.
+
+POR DÓNDE LEER EL CÓDIGO
+
+Los archivos Kotlin están en app/src/main/java/cl/fourpeople/aps/.
+
+- ReglasDocumentales.kt: empezar por vigente, proponer y revisar.
+- Administracion.kt: guardarExpediente envía la propuesta; revisarExpediente
+  aplica la decisión de RRHH. revisar y corregirMetadatos gestionan documentos.
+- HistorialDocumental.kt: compara datos y convierte cambios a JSON.
+- PersistenciaDocumentos.kt: guarda documento e historial en un mismo archivo.
+- PantallaHistorialDocumental.kt: buscador y botón Ver diferencias.
+- PropuestaExpedienteCard.kt: propuesta, respuesta y revisiones anteriores.
+- codecAdministracion.kt: recupera también los archivos de versiones anteriores
+  que todavía no contienen propuestas ni historial de revisión.
+- ControlAcceso.kt, BajasAdministrativas.kt y EditorMetadatos.kt: permisos de
+  consulta, incluidas las rutas indirectas de bajas e historial.
+
+PARA PROBAR TU PARTE
+
+1. Administrativo: abrir Editar expediente, cambiar cargo y Enviar propuesta.
+2. Comprobar que los antecedentes oficiales todavía conservan el cargo anterior.
+3. RRHH: rechazar con motivo. Administrativo vuelve a su panel y ve el aviso.
+4. Administrativo: corregir y reenviar. RRHH aprueba; ahora cambia el cargo.
+5. Comprobar que la revisión rechazada sigue en el historial del panel.
+6. Abrir Historial documental desde el panel Administrativo o RRHH. Modificar
+   metadatos de un documento y desplegar los valores anteriores y nuevos.
+
+Las cuentas de demostración usan Contraseña123#. Seleccionar el perfil correcto:
+administrativo / Administrativo; rrhh / Recursos Humanos; c.rojas / Funcionario.
+
+VERIFICACIÓN
+
+Cada commit se comprobó con compileDebugKotlin y testDebugUnitTest.
+La comprobación final incluye assembleDebug, assembleDebugAndroidTest y lintDebug.
+Resultado unitario: 34 pruebas, 0 fallos, 0 errores y 0 omitidas.
+Lint: 0 errores y 38 advertencias; no se afirma que esté libre de advertencias.
+Resultado final en el emulador temporal independiente: 7 pruebas aprobadas.
+Son tres pruebas nuevas de Pablo, un circuito completo entre perfiles, dos pruebas
+de usuarios/respaldo y una prueba de validación de fechas persistidas.
+
+El primer recorrido ampliado detectó un error en los datos del test antiguo de
+respaldo: sus dos solicitudes usaban las mismas fechas. Se corrigió la segunda
+fecha para comprobar la restauración sin desactivar la regla de solapamiento.
+
+PabloDocumentosTest prueba persistencia, vigencia, revisión oficial y la ausencia
+de datos sensibles en las vistas de bajas e historial del Administrativo.
+
+ALCANCE Y CONTINUACIÓN DEL EQUIPO
+
+El menú general de Funcionario y el enlace al catálogo desde MainActivity
+corresponden al bloque de Lucas. MenuProyecto queda disponible para conectarlo.
+La API local y los scripts de ejecución también corresponden a ese bloque.
+No se agregó backend ni firma release: esta entrega contiene el bloque de Pablo
+sobre el trabajo de Jhon, no reemplaza la entrega completa del equipo.
+
+No se fusionó la implementación alternativa de feat/preparacion-p3: se leyó como
+referencia. La rama antigua pablo/gestion-administrativa se conserva sin cambios.
+
+Para ver tus cuatro cambios:
+git log --oneline -4
+git show --stat HEAD

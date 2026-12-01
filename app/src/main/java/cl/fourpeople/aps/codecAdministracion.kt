@@ -1,12 +1,39 @@
 package cl.fourpeople.aps
 
 import org.json.JSONObject
+import java.time.LocalDateTime
+import java.util.UUID
 
 // Convierte los datos entre objetos Kotlin y JSON para guardarlos.
 import org.json.JSONArray
 object CodecAdministracion {
+    private fun escribirPropuesta(p: PropuestaExpediente) = JSONObject().apply {
+        put("id", p.id)
+        put("datos", escribir(EstadoAdministracion(expediente = p.datos)).getJSONObject("expediente"))
+        p.anterior?.let { put("anterior", escribir(EstadoAdministracion(expediente = it)).getJSONObject("expediente")) }
+        put("autor", p.autor); put("fecha", p.fecha); put("estado", p.estado)
+        put("revisor", p.revisor); put("revisadaEn", p.revisadaEn); put("motivo", p.motivo)
+    }
+
+    private fun leerPropuesta(p: JSONObject) = PropuestaExpediente(
+        datos = leer(JSONObject().put("expediente", p.getJSONObject("datos"))).expediente,
+        autor = p.getString("autor"), fecha = p.getString("fecha"),
+        estado = p.getString("estado"), revisor = p.optString("revisor"),
+        revisadaEn = p.optString("revisadaEn"), motivo = p.optString("motivo"),
+        id = p.optString("id").ifBlank { UUID.randomUUID().toString() },
+        anterior = p.optJSONObject("anterior")?.let { leer(JSONObject().put("expediente", it)).expediente }
+    ).also {
+        require(it.autor.isNotBlank() && it.estado in setOf("Pendiente", "Aprobada", "Rechazada"))
+        LocalDateTime.parse(it.fecha)
+        if (it.revisadaEn.isNotBlank()) LocalDateTime.parse(it.revisadaEn)
+    }
+
     // Kotlin -> JSON: prepara los campos que irán al archivo.
     fun escribir(estado: EstadoAdministracion): JSONObject = JSONObject().apply {
+        estado.propuestaExpediente?.let { put("propuestaExpediente", escribirPropuesta(it)) }
+        put("revisionesExpediente", JSONArray().apply {
+            estado.revisionesExpediente.forEach { put(escribirPropuesta(it)) }
+        })
         // Guarda las bajas para conservarlas al cerrar la aplicación.
         put("bajas", JSONArray().apply { estado.bajas.forEach { baja ->
             put(JSONObject().apply {
@@ -46,7 +73,13 @@ object CodecAdministracion {
                 c.getString("entidad"), c.getString("accion"), c.getString("motivo"),
                 c.getString("antes"), c.getString("despues"))
         }
-        return EstadoAdministracion(bajas = bajas, cambios = cambios, expediente = ExpedienteLaboral(
+        // Los archivos previos a RF12 no incluyen estos campos y siguen siendo válidos.
+        val revisionesJson = raiz.optJSONArray("revisionesExpediente") ?: JSONArray()
+        val revisiones = List(revisionesJson.length()) { leerPropuesta(revisionesJson.getJSONObject(it)) }
+        require(revisiones.none { it.estado == "Pendiente" }) { "El historial contiene una revisión pendiente." }
+        return EstadoAdministracion(bajas = bajas, cambios = cambios,
+            propuestaExpediente = raiz.optJSONObject("propuestaExpediente")?.let(::leerPropuesta),
+            revisionesExpediente = revisiones, expediente = ExpedienteLaboral(
             e.optString("nombre", base.nombre), e.optString("run", base.run),
             e.optString("centro", base.centro), e.optString("cargo", base.cargo),
             e.optString("contrato", base.contrato), e.optString("ingreso", base.ingreso), e.optString("usuario", base.usuario)))

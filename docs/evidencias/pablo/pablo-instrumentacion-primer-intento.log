@@ -1,0 +1,162 @@
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.PabloDocumentosTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=
+cl.fourpeople.aps.PabloDocumentosTest:
+INSTRUMENTATION_STATUS: test=administrativoNoVeDatosSensiblesDesdeBajasNiHistorial
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.PabloDocumentosTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=administrativoNoVeDatosSensiblesDesdeBajasNiHistorial
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.PabloDocumentosTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=rrhhResuelveYConservaRevisionesAnteriores
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.PabloDocumentosTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=rrhhResuelveYConservaRevisionesAnteriores
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.PabloDocumentosTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=correccionConservaVigenciaYElHistorialPersiste
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.PabloDocumentosTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=correccionConservaVigenciaYElHistorialPersiste
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.CircuitoCompletoTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=
+cl.fourpeople.aps.CircuitoCompletoTest:
+INSTRUMENTATION_STATUS: test=cargarRechazarCorregirAprobarSolicitarResolverYConsultarAuditoria
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.CircuitoCompletoTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=cargarRechazarCorregirAprobarSolicitarResolverYConsultarAuditoria
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.UsuariosRespaldoTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=
+cl.fourpeople.aps.UsuariosRespaldoTest:
+INSTRUMENTATION_STATUS: test=usuariosPermisosSaldosDescargaYRespaldoCompleto
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.UsuariosRespaldoTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stack=java.lang.IllegalArgumentException: Ya tienes una solicitud aprobada o en revisión en ese período y jornada.
+	at cl.fourpeople.aps.ReglasSolicitudes.validar(ReglasSolicitudes.kt:97)
+	at cl.fourpeople.aps.ReglasSolicitudes.validar$default(ReglasSolicitudes.kt:77)
+	at cl.fourpeople.aps.SolicitudesRepository.enviar(SolicitudesRoom.kt:130)
+	at cl.fourpeople.aps.DatosSolicitudes.enviar(DatosSolicitudes.kt:139)
+	at cl.fourpeople.aps.UsuariosRespaldoTest$usuariosPermisosSaldosDescargaYRespaldoCompleto$1.invokeSuspend(UsuariosRespaldoTest.kt:118)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:95)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:69)
+	at kotlinx.coroutines.BuildersKt.runBlocking(dex-id-c133c6644f4f7482372bc9988d04c405ec3c38c7:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:47)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(dex-id-c133c6644f4f7482372bc9988d04c405ec3c38c7:1)
+	at cl.fourpeople.aps.UsuariosRespaldoTest.usuariosPermisosSaldosDescargaYRespaldoCompleto(UsuariosRespaldoTest.kt:41)
+
+INSTRUMENTATION_STATUS: stream=
+Error in usuariosPermisosSaldosDescargaYRespaldoCompleto(cl.fourpeople.aps.UsuariosRespaldoTest):
+java.lang.IllegalArgumentException: Ya tienes una solicitud aprobada o en revisión en ese período y jornada.
+	at cl.fourpeople.aps.ReglasSolicitudes.validar(ReglasSolicitudes.kt:97)
+	at cl.fourpeople.aps.ReglasSolicitudes.validar$default(ReglasSolicitudes.kt:77)
+	at cl.fourpeople.aps.SolicitudesRepository.enviar(SolicitudesRoom.kt:130)
+	at cl.fourpeople.aps.DatosSolicitudes.enviar(DatosSolicitudes.kt:139)
+	at cl.fourpeople.aps.UsuariosRespaldoTest$usuariosPermisosSaldosDescargaYRespaldoCompleto$1.invokeSuspend(UsuariosRespaldoTest.kt:118)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:95)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:69)
+	at kotlinx.coroutines.BuildersKt.runBlocking(dex-id-c133c6644f4f7482372bc9988d04c405ec3c38c7:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:47)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(dex-id-c133c6644f4f7482372bc9988d04c405ec3c38c7:1)
+	at cl.fourpeople.aps.UsuariosRespaldoTest.usuariosPermisosSaldosDescargaYRespaldoCompleto(UsuariosRespaldoTest.kt:41)
+
+INSTRUMENTATION_STATUS: test=usuariosPermisosSaldosDescargaYRespaldoCompleto
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.UsuariosRespaldoTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=recuperaUnaRestauracionInterrumpida
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.UsuariosRespaldoTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=recuperaUnaRestauracionInterrumpida
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.ValidacionSolicitudesTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=
+cl.fourpeople.aps.ValidacionSolicitudesTest:
+INSTRUMENTATION_STATUS: test=rechazaFechasDeCreacionORevisionQueRomperianLaVista
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=cl.fourpeople.aps.ValidacionSolicitudesTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=7
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=rechazaFechasDeCreacionORevisionQueRomperianLaVista
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 49.795
+There was 1 failure:
+1) usuariosPermisosSaldosDescargaYRespaldoCompleto(cl.fourpeople.aps.UsuariosRespaldoTest)
+java.lang.IllegalArgumentException: Ya tienes una solicitud aprobada o en revisión en ese período y jornada.
+	at cl.fourpeople.aps.ReglasSolicitudes.validar(ReglasSolicitudes.kt:97)
+	at cl.fourpeople.aps.ReglasSolicitudes.validar$default(ReglasSolicitudes.kt:77)
+	at cl.fourpeople.aps.SolicitudesRepository.enviar(SolicitudesRoom.kt:130)
+	at cl.fourpeople.aps.DatosSolicitudes.enviar(DatosSolicitudes.kt:139)
+	at cl.fourpeople.aps.UsuariosRespaldoTest$usuariosPermisosSaldosDescargaYRespaldoCompleto$1.invokeSuspend(UsuariosRespaldoTest.kt:118)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:95)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:69)
+	at kotlinx.coroutines.BuildersKt.runBlocking(dex-id-c133c6644f4f7482372bc9988d04c405ec3c38c7:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:47)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(dex-id-c133c6644f4f7482372bc9988d04c405ec3c38c7:1)
+	at cl.fourpeople.aps.UsuariosRespaldoTest.usuariosPermisosSaldosDescargaYRespaldoCompleto(UsuariosRespaldoTest.kt:41)
+
+FAILURES!!!
+Tests run: 7,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
+

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="620" viewBox="0 0 1050 620" role="img">
+<title>Navegación local de APS</title>
+<rect x="0" y="0" width="1050" height="620" rx="0" fill="#eef2f0"/>
+<text x="25" y="36" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#172823">Inicio</text>
+<rect x="25" y="53" width="310" height="545" rx="22" fill="#f5f7f4"/>
+<text x="43" y="85" font-family="Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#115d55">Historial documental</text>
+<text x="177" y="85" font-family="Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#115d55">Documentos requeridos</text>
+<text x="370" y="36" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#172823">Historial documental</text>
+<rect x="370" y="53" width="310" height="545" rx="22" fill="#f5f7f4"/>
+<text x="388" y="85" font-family="Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#115d55">Historial documental</text>
+<text x="522" y="85" font-family="Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#115d55">Documentos requeridos</text>
+<text x="715" y="36" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#172823">Documentos requeridos</text>
+<rect x="715" y="53" width="310" height="545" rx="22" fill="#f5f7f4"/>
+<text x="733" y="85" font-family="Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#115d55">Historial documental</text>
+<text x="867" y="85" font-family="Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#115d55">Documentos requeridos</text>
+<text x="45" y="151" font-family="Segoe UI, sans-serif" font-size="24" font-weight="700" fill="#172823">Hola, Camila</text>
+<text x="45" y="177" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#172823">Funcionario · CESFAM Norte</text>
+<rect x="45" y="212" width="270" height="58" rx="12" fill="#115d55"/>
+<text x="61" y="248" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Cargar documento</text>
+<rect x="45" y="281" width="270" height="58" rx="12" fill="#ffffff"/>
+<text x="61" y="317" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#172823">Nueva solicitud</text>
+<text x="45" y="388" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#172823">Últimos documentos</text>
+<rect x="45" y="404" width="270" height="55" rx="10" fill="#ffffff"/>
+<text x="58" y="437" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#172823">Anexo de contrato 2026</text>
+<text x="45" y="568" font-family="Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#115d55">Inicio    Documentos    Solicitudes    Avisos</text>
+<text x="390" y="144" font-family="Segoe UI, sans-serif" font-size="21" font-weight="400" fill="#172823">Historial de cambios</text>
+<text x="390" y="172" font-family="Segoe UI, sans-serif" font-size="21" font-weight="400" fill="#172823">documentales</text>
+<text x="390" y="204" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#172823">Consulta modificaciones y versiones.</text>
+<text x="390" y="242" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#115d55">Volver</text>
+<rect x="390" y="260" width="270" height="44" rx="6" fill="#e7eeea"/>
+<text x="401" y="287" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#172823">Buscar documento, autor o acción</text>
+<text x="390" y="333" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#172823">No hay cambios documentales</text>
+<text x="390" y="355" font-family="Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#172823">para esta búsqueda.</text>
+<text x="735" y="144" font-family="Segoe UI, sans-serif" font-size="21" font-weight="400" fill="#172823">Documentos requeridos</text>
+<text x="735" y="174" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#172823">Consulta los antecedentes requeridos.</text>
+<text x="735" y="208" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#115d55">Volver</text>
+<rect x="735" y="227" width="270" height="65" rx="10" fill="#e5dfeb"/>
+<text x="748" y="253" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#172823">Contrato y anexos</text>
+<text x="748" y="275" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#172823">Laboral</text>
+<rect x="735" y="303" width="270" height="65" rx="10" fill="#e5dfeb"/>
+<text x="748" y="329" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#172823">Certificados de capacitación</text>
+<text x="748" y="351" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#172823">Capacitación</text>
+<rect x="735" y="379" width="270" height="65" rx="10" fill="#e5dfeb"/>
+<text x="748" y="405" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#172823">Resoluciones y decretos</text>
+<text x="748" y="427" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#172823">Administrativo</text>
+<rect x="735" y="455" width="270" height="65" rx="10" fill="#e5dfeb"/>
+<text x="748" y="481" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#172823">Permisos y solicitudes</text>
+<text x="748" y="503" font-family="Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#172823">Solicitudes</text>
+<text x="735" y="558" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#115d55">Actualizar consulta</text>
+</svg>

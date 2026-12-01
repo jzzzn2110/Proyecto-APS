@@ -9,6 +9,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,6 +26,7 @@ import kotlinx.coroutines.withContext
 fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
     val contextoAcceso = androidx.compose.ui.platform.LocalContext.current
     var mostrandoLog by rememberSaveable { mutableStateOf(false) }
+    var menuAbierto by remember { mutableStateOf(false) }
     if (!ControlAcceso.puede(contextoAcceso, "expedientes.leer", expediente = true)) {
         AccesoDenegado(onSalir)
         return
@@ -95,11 +99,23 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
     Scaffold { espacio ->
         Column(Modifier.fillMaxSize().padding(espacio).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Gestión · $perfil", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = { mostrandoLog = true }) { Text("Ver historial / log") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Gestión · $perfil", modifier = Modifier.weight(1f), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Box {
+                    IconButton(onClick = { menuAbierto = true }, enabled = !ocupado,
+                        modifier = Modifier.semantics { contentDescription = "Opciones de gestión" }) {
+                        Text("⋮", fontSize = 28.sp)
+                    }
+                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                        DropdownMenuItem(text = { Text("Ver historial / log") }, enabled = !ocupado,
+                            onClick = { menuAbierto = false; mostrandoLog = true })
+                        DropdownMenuItem(text = { Text("Cerrar sesión") }, enabled = !ocupado,
+                            onClick = { menuAbierto = false; onSalir() })
+                    }
+                }
+            }
             Text("Demostración local · un expediente ficticio")
             PanelRevisiones()
-            OutlinedButton(onClick = onSalir, enabled = !ocupado) { Text("Cerrar sesión") }
             // En este primer avance, Jefatura tiene una vista provisional.
             if (perfil == "Jefatura") {
                 Text("Solicitudes recibidas: ${DatosSolicitudes.estado.solicitudes.size}")

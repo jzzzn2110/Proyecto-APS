@@ -61,7 +61,10 @@ object DatosUsuarios {
         val actor = ControlAcceso.exigir(contexto, "usuarios.gestionar")
         val nueva = propuesta.copy(nombre = propuesta.nombre.trim(), correo = propuesta.correo.trim())
         PermisosUsuario.validar(nueva)
-        if (original == null) require(estado.usuarios.none { it.usuario.equals(nueva.usuario, true) }) { "El usuario ya existe." }
+        if (original == null) {
+            require(estado.usuarios.none { it.usuario.equals(nueva.usuario, true) }) { "El usuario ya existe." }
+            require(estado.auditoria.none { it.accion == "Eliminó funcionario" && it.entidadId.equals(nueva.usuario, true) }) { "Identificador eliminado: usa otro para conservar la trazabilidad." }
+        }
         else {
             require(estado.usuarios.firstOrNull { it.usuario == original.usuario } == original && nueva.usuario == original.usuario) { "La cuenta cambió o el usuario no coincide. Vuelve a abrirla." }
             if (original.usuario == actor.usuario) require(nueva.activa && nueva.rol == original.rol && nueva.permisos == original.permisos) { "No puedes quitarte el acceso de administración." }
@@ -82,6 +85,19 @@ object DatosUsuarios {
             accion = "Configuró saldos", centro = "Nivel central", categoria = "Configuración", titular = actor.nombre, run = "",
             detalle = "Administrativos: ${politica.administrativos}; feriado: ${politica.feriado}")
         guardar(contexto, estado.copy(saldos = politica, auditoria = estado.auditoria + evento))
+    }
+
+    suspend fun eliminarFuncionario(contexto: Context, original: PerfilUsuario, motivo: String) = bloqueo.withLock {
+        val actor = ControlAcceso.exigir(contexto, "usuarios.gestionar")
+        require(original.rol == RolUsuario.FUNCIONARIO && original.usuario != actor.usuario) { "Solo se pueden eliminar otras cuentas de funcionarios." }
+        require(estado.usuarios.firstOrNull { it.usuario == original.usuario } == original) { "La cuenta cambió. Vuelve a abrirla." }
+        require(motivo.trim().length in 10..500) { "Indica un motivo de 10 a 500 caracteres." }
+        val evento = EventoAuditoria(usuario = actor.usuario, rol = AccesoCuentas.rolTexto(actor.rol),
+            entidadId = original.usuario, entidad = original.nombre, accion = "Eliminó funcionario",
+            centro = original.centro, categoria = "Usuario", titular = original.nombre,
+            run = original.run.orEmpty(), detalle = motivo.trim())
+        guardar(contexto, estado.copy(usuarios = estado.usuarios.filterNot { it.usuario == original.usuario },
+            auditoria = estado.auditoria + evento))
     }
 
     private suspend fun guardar(contexto: Context, siguiente: EstadoUsuarios) {

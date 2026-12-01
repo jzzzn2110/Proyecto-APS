@@ -22,12 +22,14 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
     val contextoAcceso = androidx.compose.ui.platform.LocalContext.current
+    var mostrandoLog by rememberSaveable { mutableStateOf(false) }
     if (!ControlAcceso.puede(contextoAcceso, "expedientes.leer", expediente = true)) {
         AccesoDenegado(onSalir)
         return
     }
 
 
+    if (mostrandoLog) { PantallaLogAdministrativo { mostrandoLog = false }; return }
     // Jefatura usa su propia pantalla para revisar solicitudes.
     if (perfil == "Jefatura") {
         PantallaJefatura(
@@ -94,6 +96,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(espacio).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Gestión · $perfil", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = { mostrandoLog = true }) { Text("Ver historial / log") }
             Text("Demostración local · un expediente ficticio")
             PanelRevisiones()
             OutlinedButton(onClick = onSalir, enabled = !ocupado) { Text("Cerrar sesión") }
@@ -148,7 +151,6 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             }
             if (perfil == "Administrativo") {
                 BajasAdministrativas()
-                HistorialAdministrativo()
             }
             mensaje?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
             if (!editandoExpediente && documento == null) error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

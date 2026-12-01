@@ -10,3 +10,15 @@ Ejecuta estos comandos desde la raíz del repositorio en PowerShell:
 ```
 
 El servidor escucha en `127.0.0.1:8765`. El JAR ejecutable queda en `backend-local/build/libs/aps-documentos-local-1.1.0.jar`. Para detener el servidor, pulsa Ctrl+C en la terminal.
+
+## Consultar la API
+
+Mantén el servidor levantado y ejecuta en otra terminal de PowerShell:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8765/salud
+Invoke-RestMethod http://127.0.0.1:8765/documentos
+```
+
+- `GET /salud` devuelve un objeto JSON con `estado: "ok"` y `modo: "local"`.
+- `GET /documentos` devuelve un arreglo JSON de cuatro requisitos ficticios. Cada elemento incluye `id` (identificador estable de `REQ-01` a `REQ-04`), `nombre`, `categoria` y `descripcion` como cadenas.

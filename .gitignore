@@ -21,6 +21,8 @@ local.properties
 *.jks
 *.keystore
 *.p12
+keystore.properties
+password-protegida.xml
 /entrega/
 /backend-local/.gradle/
 # Diagnóstico del equipo y procesos temporales, ajeno al código/evidencia funcional

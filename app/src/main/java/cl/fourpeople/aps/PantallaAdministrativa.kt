@@ -3,11 +3,15 @@ package cl.fourpeople.aps
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,12 +25,15 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
     val contextoAcceso = androidx.compose.ui.platform.LocalContext.current
+    var mostrandoLog by rememberSaveable { mutableStateOf(false) }
+    var menuAbierto by remember { mutableStateOf(false) }
     if (!ControlAcceso.puede(contextoAcceso, "expedientes.leer", expediente = true)) {
         AccesoDenegado(onSalir)
         return
     }
 
 
+    if (mostrandoLog) { PantallaLogAdministrativo { mostrandoLog = false }; return }
     // Jefatura usa su propia pantalla para revisar solicitudes.
     if (perfil == "Jefatura") {
         PantallaJefatura(
@@ -101,7 +108,21 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
     Scaffold { espacio ->
         Column(Modifier.fillMaxSize().padding(espacio).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Gestión · $perfil", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Gestión · $perfil", modifier = Modifier.weight(1f), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Box {
+                    IconButton(onClick = { menuAbierto = true }, enabled = !ocupado,
+                        modifier = Modifier.semantics { contentDescription = "Opciones de gestión" }) {
+                        Text("⋮", fontSize = 28.sp)
+                    }
+                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                        DropdownMenuItem(text = { Text("Ver historial / log") }, enabled = !ocupado,
+                            onClick = { menuAbierto = false; mostrandoLog = true })
+                        DropdownMenuItem(text = { Text("Cerrar sesión") }, enabled = !ocupado,
+                            onClick = { menuAbierto = false; onSalir() })
+                    }
+                }
+            }
             Text("Demostración local · un expediente ficticio")
             if (ControlAcceso.puedeCargar(contexto)) {
                 OutlinedButton(onClick = { mostrandoCarga = true }) { Text("Cargar documento al expediente") }
@@ -115,7 +136,7 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             PropuestaExpedienteCard(ocupado) { id, aprobar, razon ->
                 ejecutar { DatosAdministracion.revisarExpediente(contexto, aprobar, razon, id) }
             }
-            OutlinedButton(onClick = onSalir, enabled = !ocupado) { Text("Cerrar sesión") }
+            if (DatosAdministracion.estado.revisiones.isNotEmpty()) PanelRevisiones()
             // En este primer avance, Jefatura tiene una vista provisional.
             if (perfil == "Jefatura") {
                 Text("Solicitudes recibidas: ${DatosSolicitudes.estado.solicitudes.size}")
@@ -123,14 +144,14 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             } else {
                 OutlinedTextField(value = busqueda, onValueChange = { busqueda = it },
                     label = { Text("Buscar expediente por nombre, RUN o centro") }, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Todas", "Contrato", "Capacitación", "Anexo").forEach { opcion ->
-                        FilterChip(selected = filtroCategoria == opcion, onClick = { filtroCategoria = opcion }, label = { Text(opcion) })
+                        FilterChip(selected = filtroCategoria == opcion, onClick = { filtroCategoria = opcion }, label = { Text(opcion, maxLines = 1) })
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Todos", "Pendiente", "Aprobado", "Rechazado").forEach { opcion ->
-                        FilterChip(selected = filtroEstado == opcion, onClick = { filtroEstado = opcion }, label = { Text(opcion) })
+                        FilterChip(selected = filtroEstado == opcion, onClick = { filtroEstado = opcion }, label = { Text(opcion, maxLines = 1) })
                     }
                 }
                 // Busca por nombre, RUN ficticio o centro.
@@ -167,7 +188,6 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
             }
             if (perfil == "Administrativo") {
                 BajasAdministrativas()
-                HistorialAdministrativo()
             }
             mensaje?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
             if (!editandoExpediente && documento == null) error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -206,6 +226,8 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
 
     // Detalle: muestra el archivo y permite aprobarlo o rechazarlo.
     documento?.let { original ->
+        val puedeRevisar = original.estado == EstadoDocumento.PENDIENTE &&
+            ControlAcceso.puede(contexto, "documentos.revisar", expediente = true)
         if (confirmandoBaja) {
             AlertDialog(onDismissRequest = { if (!ocupado) confirmandoBaja = false },
                 title = { Text("Dar de baja: ${original.nombre}") },
@@ -231,6 +253,13 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     RegistrarConsulta(original)
                     Text("${original.categoria} · ${original.fecha} · ${original.estado.texto}")
+                    if (puedeRevisar) {
+                        OutlinedTextField(motivo, { motivo = it }, label = { Text("Motivo del rechazo") },
+                            supportingText = { Text("Solo para rechazar: entre 10 y 500 caracteres.") },
+                            modifier = Modifier.fillMaxWidth(), enabled = !ocupado)
+                    } else if (original.estado == EstadoDocumento.PENDIENTE) {
+                        Text("Tu cuenta no tiene permiso para aprobar o rechazar documentos.")
+                    }
                     original.horas?.let { Text("Horas: $it") }
                     VistaPreviaDocumento(original.archivoUri)
                     DescargarDocumento(original)
@@ -241,20 +270,25 @@ fun PantallaAdministrativa(perfil: String, onSalir: () -> Unit) {
                     OutlinedButton(onClick = { confirmandoBaja = true; motivo = ""; error = null }, enabled = !ocupado && ControlAcceso.puede(contexto, "documentos.baja", expediente = true)) {
                         Text("Dar de baja")
                     }
-                    if (original.estado == EstadoDocumento.PENDIENTE && ControlAcceso.puede(contexto, "documentos.revisar", expediente = true)) {
-                        OutlinedTextField(motivo, { motivo = it }, label = { Text("Motivo del rechazo") }, enabled = !ocupado)
-                        Text("Para rechazar: motivo de 10 a 500 caracteres.")
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { ejecutar { DatosAdministracion.revisar(contexto, perfil, original, true, "") } },
-                                enabled = !ocupado) { Text("Aprobar") }
-                            OutlinedButton(onClick = { ejecutar { DatosAdministracion.revisar(contexto, perfil, original, false, motivo) } },
-                                enabled = !ocupado) { Text("Rechazar") }
-                        }
-                    }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     if (ocupado) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             },
-            confirmButton = { TextButton(onClick = { documentoId = null }, enabled = !ocupado) { Text("Cerrar") } })
+            confirmButton = {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (puedeRevisar) {
+                        Button(modifier = Modifier.fillMaxWidth(), enabled = !ocupado,
+                            onClick = { ejecutar { DatosAdministracion.revisar(contexto, perfil, original, true, "") } }) {
+                            Text("Aprobar")
+                        }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(),
+                            enabled = !ocupado && motivo.trim().length in 10..500,
+                            onClick = { ejecutar { DatosAdministracion.revisar(contexto, perfil, original, false, motivo) } }) {
+                            Text("Rechazar")
+                        }
+                    }
+                    TextButton(modifier = Modifier.fillMaxWidth(), onClick = { documentoId = null }, enabled = !ocupado) { Text("Cerrar") }
+                }
+            })
     }
 }

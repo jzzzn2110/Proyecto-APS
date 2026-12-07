@@ -1,5 +1,10 @@
 package cl.fourpeople.aps
 
+import cl.fourpeople.aps.domain.model.DocumentoFuncionario
+import cl.fourpeople.aps.domain.model.EstadoDocumento
+import cl.fourpeople.aps.domain.rules.DiferenciaDocumental
+import cl.fourpeople.aps.domain.rules.ReglasDocumentales
+import cl.fourpeople.aps.domain.rules.vigente
 import org.junit.Assert.*
 import org.junit.Test
 

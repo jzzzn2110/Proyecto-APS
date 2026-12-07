@@ -1,5 +1,9 @@
 package cl.fourpeople.aps
 
+import cl.fourpeople.aps.data.remote.DocumentosApiService
+import cl.fourpeople.aps.data.repository.CatalogoRepository
+import cl.fourpeople.aps.domain.model.PermisosUsuario
+import cl.fourpeople.aps.domain.model.RolUsuario
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer

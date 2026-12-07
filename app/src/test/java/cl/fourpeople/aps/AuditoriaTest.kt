@@ -1,8 +1,11 @@
 package cl.fourpeople.aps
 
+import cl.fourpeople.aps.domain.model.CsvAuditoria
+import cl.fourpeople.aps.domain.model.EventoAuditoria
+import cl.fourpeople.aps.domain.model.FiltroAuditoria
+import java.time.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
-import java.time.LocalDate
 
 class AuditoriaTest {
     private fun evento(id: String = "1", fecha: String = "2026-11-02T10:00:00",

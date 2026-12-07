@@ -4,10 +4,11 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import org.junit.Rule
-import org.junit.Test
+import cl.fourpeople.aps.data.local.PerfilesCompartidos
 import java.io.File
 import java.util.UUID
+import org.junit.Rule
+import org.junit.Test
 
 class PantallaUsuariosTest {
     @get:Rule val regla = createAndroidComposeRule<MainActivity>()

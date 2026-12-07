@@ -1,5 +1,9 @@
 package cl.fourpeople.aps
 
+import cl.fourpeople.aps.domain.model.PerfilUsuario
+import cl.fourpeople.aps.domain.model.PermisosUsuario
+import cl.fourpeople.aps.domain.model.PoliticaSaldos
+import cl.fourpeople.aps.domain.model.RolUsuario
 import org.junit.Assert.*
 import org.junit.Test
 

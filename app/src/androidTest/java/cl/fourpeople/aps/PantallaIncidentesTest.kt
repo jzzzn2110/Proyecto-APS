@@ -1,12 +1,15 @@
 package cl.fourpeople.aps
 
 import android.graphics.Bitmap
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import cl.fourpeople.aps.data.local.DatosSeguridad
+import cl.fourpeople.aps.domain.model.EstadoIncidente
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 
 class PantallaIncidentesTest {
     private val titulo = "Consulta inusual " + java.util.UUID.randomUUID().toString().take(6)

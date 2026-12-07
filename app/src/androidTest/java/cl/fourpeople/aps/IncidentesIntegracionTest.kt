@@ -1,13 +1,19 @@
 package cl.fourpeople.aps
 
-import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import cl.fourpeople.aps.data.local.DatosSeguridad
+import cl.fourpeople.aps.domain.model.AccesoCuentas
+import cl.fourpeople.aps.domain.model.EstadoIncidente
+import cl.fourpeople.aps.domain.model.EventoAuditoria
+import cl.fourpeople.aps.domain.model.PrioridadIncidente
+import cl.fourpeople.aps.security.SesionLocal
+import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
-import java.io.File
-import java.util.UUID
 
 class IncidentesIntegracionTest {
     @Test fun incidentesBloqueosYEventosSeConservanYRequierenTi() = runBlocking {

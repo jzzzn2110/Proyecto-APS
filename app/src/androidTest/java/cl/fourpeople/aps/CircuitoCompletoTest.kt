@@ -6,21 +6,28 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfDocument
-import androidx.core.content.FileProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.content.FileProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.*
-import org.junit.Rule
-import org.junit.Test
-import org.json.JSONArray
-import org.json.JSONObject
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import cl.fourpeople.aps.data.local.DatosFuncionario
+import cl.fourpeople.aps.data.local.DatosSolicitudes
+import cl.fourpeople.aps.domain.model.CsvAuditoria
+import cl.fourpeople.aps.domain.model.EstadoDocumento
+import cl.fourpeople.aps.domain.model.FiltroAuditoria
+import cl.fourpeople.aps.domain.rules.EstadoSolicitud
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
 
 class CircuitoCompletoTest {
     @get:Rule val regla = createAndroidComposeRule<MainActivity>()

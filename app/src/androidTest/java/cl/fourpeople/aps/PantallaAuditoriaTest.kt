@@ -4,9 +4,10 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 
 class PantallaAuditoriaTest {
     @get:Rule val regla = createAndroidComposeRule<MainActivity>()

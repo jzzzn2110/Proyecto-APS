@@ -1,13 +1,19 @@
 package cl.fourpeople.aps
 
-import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import cl.fourpeople.aps.data.local.DatosSeguridad
+import cl.fourpeople.aps.domain.model.AccesoCuentas
+import cl.fourpeople.aps.domain.model.EstadoIncidente
+import cl.fourpeople.aps.domain.model.EventoAuditoria
+import cl.fourpeople.aps.domain.model.PrioridadIncidente
+import cl.fourpeople.aps.security.SesionLocal
+import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
-import java.io.File
-import java.util.UUID
 
 class IncidentesIntegracionTest {
     @Test fun incidentesBloqueosYEventosSeConservanYRequierenTi() = runBlocking {
@@ -30,12 +36,12 @@ class IncidentesIntegracionTest {
                 DatosSeguridad.crear(contexto, "Acceso inusual", "Consulta bajo investigación", "c.rojas", PrioridadIncidente.ALTA, setOf(evento.id))
                 fail("Funcionario no debe crear incidentes")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(contexto, "c.rojas", "TI / Admin")
+            SesionLocal.guardar(contexto, "c.rojas", "Administrador del sistema")
             try {
                 DatosSeguridad.crear(contexto, "Acceso inusual", "Consulta bajo investigación", "c.rojas", PrioridadIncidente.ALTA, setOf(evento.id))
                 fail("Cambiar solo el nombre del rol no debe autorizar")
             } catch (_: IllegalArgumentException) { }
-            SesionLocal.guardar(contexto, "d.herrera", "TI / Admin")
+            SesionLocal.guardar(contexto, "d.herrera", "Administrador del sistema")
             val id = DatosSeguridad.crear(contexto, "Acceso inusual", "Consulta bajo investigación", "c.rojas", PrioridadIncidente.ALTA, setOf(evento.id))
             val original = DatosSeguridad.estado.incidentes.single()
             DatosSeguridad.cambiarEstado(contexto, original, EstadoIncidente.EN_REVISION, "Revisión de eventos iniciada")

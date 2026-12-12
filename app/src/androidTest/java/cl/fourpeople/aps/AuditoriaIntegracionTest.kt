@@ -1,14 +1,25 @@
 package cl.fourpeople.aps
 
-import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.*
-import org.junit.Test
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import cl.fourpeople.aps.data.local.DatosAdministracion
+import cl.fourpeople.aps.data.local.DatosFuncionario
+import cl.fourpeople.aps.data.local.DatosSolicitudes
+import cl.fourpeople.aps.data.local.PersistenciaDocumentos
+import cl.fourpeople.aps.domain.model.DocumentoFuncionario
+import cl.fourpeople.aps.domain.model.EstadoAdministracion
+import cl.fourpeople.aps.domain.model.EstadoDocumento
+import cl.fourpeople.aps.domain.rules.JornadaSolicitud
+import cl.fourpeople.aps.domain.rules.SolicitudFuncionario
+import cl.fourpeople.aps.domain.rules.TipoSolicitud
+import cl.fourpeople.aps.security.SesionLocal
 import java.io.File
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
 
 class AuditoriaIntegracionTest {
     @Test fun documentoRevisionConsultaYBajaConservanAuditoriaAlRecargar() = runBlocking {

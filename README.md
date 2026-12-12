@@ -2,7 +2,13 @@
 
 MVP académico para gestionar documentos y solicitudes de funcionarios de Atención Primaria de Salud. Aplicación Android en Kotlin y Jetpack Compose, con datos ficticios y almacenamiento local.
 
-## Estado de esta rama
+## Estado del proyecto
+
+El proyecto integra la separación de perfiles, CRUD de solicitudes con Room, revisión documental y de antecedentes oficiales (RF12), gestión de funcionarios, auditoría y respaldos. El catálogo de documentos requeridos usa un GET con Retrofit y estados de carga, datos y error.
+
+El código se organiza por responsabilidades: `ui`, `domain`, `data` y `security`. Consulta el [mapa de carpetas y recorrido de cada flujo](docs/ESTRUCTURA_PROYECTO.md) y la [arquitectura local](docs/ARQUITECTURA_LOCAL.md). El backend del catálogo es opcional para las funciones locales de la app; no hay sincronización de expedientes entre dispositivos.
+
+### Validación histórica de la base
 
 `release/validacion` reúne el trabajo integrado de `feature/administracion-ti`, que incluye las ramas anteriores. El código `9a625dd` se comprobó el **3 de noviembre de 2026**: aplicación y APK de pruebas compilados, **24 pruebas unitarias y 10 pruebas en emulador aprobadas**, sin fallos ni pruebas omitidas. Android Lint terminó con **0 errores y 26 advertencias pendientes**.
 
@@ -10,7 +16,7 @@ Consultar el [informe de validación de esta rama](docs/VALIDACION_RAMA.md) para
 
 ## Descripción
 
-El proyecto reúne los flujos de Funcionario, Administrativo, Jefatura y TI / Admin. TI permite consultar auditoría, exportar CSV, gestionar incidentes, administrar cuentas y permisos y crear o restaurar respaldos ZIP.
+El proyecto conserva los flujos de Funcionario, Administrativo y Jefatura. Separa Administración del sistema, que gestiona cuentas y respaldos, de TI / Ciberseguridad, que consulta auditoría y gestiona incidentes. Recursos Humanos revisa las propuestas de cambios oficiales.
 
 ## Ejecutar el proyecto
 
@@ -30,7 +36,9 @@ Todas usan la contraseña **`Contraseña123#`**. Seleccionar el rol correspondie
 | `c.rojas` | Funcionario | Expediente ficticio de Camila, documentos y solicitudes |
 | `administrativo` | Administrativo | Revisar, rechazar y aprobar documentos |
 | `jefatura` | Jefatura | Revisar y resolver solicitudes |
-| `d.herrera` | TI / Admin | Auditoría, incidentes, usuarios y respaldos |
+| `d.herrera` | Administrador del sistema | Auditoría, usuarios, permisos y respaldos |
+| `soporte.ti` | TI / Ciberseguridad | Auditoría e incidentes |
+| `rrhh` | Recursos Humanos | Revisar propuestas de cambios oficiales y documentos autorizados |
 
 Las cuentas nuevas de Funcionario no heredan el expediente de Camila. Este MVP contiene un expediente de demostración; crear una cuenta no crea un expediente adicional. Una cuenta inactiva o bloqueada no puede iniciar sesión. El rol elegido debe coincidir con el de la cuenta.
 
@@ -66,19 +74,20 @@ La [verificación de entrega](docs/VERIFICACION.md) registra resultados, entorno
 
 ## Organización y persistencia
 
-Los archivos Kotlin están en `app/src/main/java/cl/fourpeople/aps`. `MainActivity` controla sesión y navegación; las pantallas Compose corresponden a cada rol. Los modelos y reglas se separan de los componentes de persistencia local.
+Los archivos Kotlin están en `app/src/main/java/cl/fourpeople/aps`. `MainActivity` controla sesión y navegación; las pantallas están en `ui/screens`, los ViewModels en `ui/viewmodel`, los repositorios en `data/repository`, Retrofit en `data/remote` y la persistencia en `data/local`. `domain` agrupa modelos y reglas; `security` contiene sesión y control de acceso. El [índice de estructura](docs/ESTRUCTURA_PROYECTO.md) explica también por qué `src/main`, `src/test` y `src/androidTest` deben mantenerse separados.
 
 | Componente | Responsabilidad |
 | --- | --- |
 | `ControlAcceso` | Verificar cuenta, rol, permisos, centro y titular del expediente |
 | `DatosFuncionario` y `PersistenciaDocumentos` | Documentos, versiones y expediente |
 | `DatosSolicitudes` y `ReglasSolicitudes` | Solicitudes, estados, solapamientos y saldos |
+| `SolicitudesViewModel`, `SolicitudesRepository` y `SolicitudDao` | CRUD de solicitudes y estado observable de Room |
 | `DatosSeguridad` | Incidentes y bloqueo de cuentas |
 | `DatosUsuarios` | Usuarios, permisos y política de días |
 | `AuditoriaLocal` | Reunir eventos y generar consultas y CSV |
 | `RespaldoLocal` | Exportar, validar, restaurar y recuperar respaldos |
 
-Los datos se guardan en el almacenamiento privado de Android: `expediente_funcionario.json`, `solicitudes_funcionario.json`, `seguridad_ti.json`, `usuarios_ti.json` y los adjuntos en `documentos/`. Desinstalar la aplicación elimina sus datos locales; exportar un respaldo antes si se desea conservar la demostración.
+Los datos se guardan en el almacenamiento privado de Android: `aps.sqlite` para solicitudes, `expediente_funcionario.json`, `solicitudes_funcionario.json`, `seguridad_ti.json`, `usuarios_ti.json` y los adjuntos en `documentos/`. El JSON de solicitudes conserva el formato de respaldo; el Repository coordina sus cambios con Room. Desinstalar la aplicación elimina sus datos locales; exportar un respaldo antes si se desea conservar la demostración.
 
 El respaldo ZIP incluye los cuatro JSON, los adjuntos actuales e históricos y un manifiesto SHA-256. Se validan rutas, tamaños, integridad, referencias y la existencia de un administrador habilitado antes de aplicar la restauración. El límite es 200 MB y 2000 archivos de datos, más el manifiesto. Se conserva la auditoría actual al combinar eventos por ID y se registra la restauración. Un registro de recuperación permite revertir una restauración interrumpida al iniciar la aplicación. Los respaldos son manuales y no incluyen la sesión.
 
@@ -86,7 +95,7 @@ El respaldo ZIP incluye los cuatro JSON, los adjuntos actuales e históricos y u
 
 La autenticación es de demostración. No hay integración con SharePoint, Microsoft 365, servidor institucional ni sincronización entre dispositivos. Los permisos se comprueban dentro de la aplicación; no sustituyen autorización en un servidor.
 
-Los cuatro roles implementados cubren el circuito descrito. Las pantallas de RRHH y Supervisor del contexto amplio quedan pendientes. La búsqueda corresponde al expediente de demostración y no a un repositorio institucional con múltiples expedientes. La aprobación documental corresponde a Administrativo; Jefatura resuelve solicitudes.
+Los seis perfiles de acceso están definidos, con Administración del sistema separada de TI. RRHH participa en la revisión de cambios oficiales; Supervisor del contexto amplio queda fuera del MVP. La búsqueda corresponde al expediente de demostración y no a un repositorio institucional con múltiples expedientes. Administrativo revisa documentos dentro de su alcance; Jefatura resuelve solicitudes.
 
 Los avisos de vencimiento se muestran dentro de la aplicación; no hay notificaciones programadas de Android. Tampoco se implementaron cierre por inactividad, cifrado propio de los archivos ni respaldos periódicos. La auditoría es de solo lectura en la interfaz, pero no ofrece inmutabilidad garantizada por un servidor y no registra todas las previsualizaciones ni intentos fallidos de acceso.
 

@@ -4,9 +4,10 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 
 class PantallaAuditoriaTest {
     @get:Rule val regla = createAndroidComposeRule<MainActivity>()
@@ -25,7 +26,7 @@ class PantallaAuditoriaTest {
         regla.onNodeWithContentDescription("Cerrar sesión").performClick()
         regla.onNodeWithText("Usuario").performTextInput("d.herrera")
         regla.onNodeWithText("Contraseña").performTextInput("Contraseña123#")
-        regla.onNodeWithText("TI / Admin").performScrollTo().performClick()
+        regla.onNodeWithText("Administrador del sistema").performScrollTo().performClick()
         regla.onNodeWithText("Ingresar").performScrollTo().performClick()
         regla.onNodeWithText("Actividad reciente").performScrollTo().assertExists()
         val carpeta = File(regla.activity.getExternalFilesDir(null), "verificacion-ti").apply { mkdirs() }

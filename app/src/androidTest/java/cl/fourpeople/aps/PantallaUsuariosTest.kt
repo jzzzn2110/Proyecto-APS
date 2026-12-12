@@ -4,10 +4,11 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import org.junit.Rule
-import org.junit.Test
+import cl.fourpeople.aps.data.local.PerfilesCompartidos
 import java.io.File
 import java.util.UUID
+import org.junit.Rule
+import org.junit.Test
 
 class PantallaUsuariosTest {
     @get:Rule val regla = createAndroidComposeRule<MainActivity>()
@@ -19,7 +20,7 @@ class PantallaUsuariosTest {
         regla.waitUntil(20000) { regla.onAllNodesWithText("Ingresar").fetchSemanticsNodes().isNotEmpty() }
         regla.onNodeWithText("Usuario").performTextInput("d.herrera")
         regla.onNodeWithText("Contraseña").performTextInput("Contraseña123#")
-        regla.onNodeWithText("TI / Admin").performScrollTo().performClick()
+        regla.onNodeWithText("Administrador del sistema").performScrollTo().performClick()
         regla.onNodeWithText("Ingresar").performScrollTo().performClick()
         regla.onNodeWithText("Usuarios").performClick()
         captura("usuarios.png")

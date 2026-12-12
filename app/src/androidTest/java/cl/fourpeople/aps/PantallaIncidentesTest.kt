@@ -1,12 +1,15 @@
 package cl.fourpeople.aps
 
 import android.graphics.Bitmap
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import cl.fourpeople.aps.data.local.AuditoriaLocal
+import cl.fourpeople.aps.data.local.DatosSeguridad
+import cl.fourpeople.aps.domain.model.EstadoIncidente
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 
 class PantallaIncidentesTest {
     private val titulo = "Consulta inusual " + java.util.UUID.randomUUID().toString().take(6)
@@ -39,7 +42,7 @@ class PantallaIncidentesTest {
         regla.onNodeWithText("Cerrar").performClick()
         regla.onNodeWithText("Inicio").performClick()
         regla.onNodeWithContentDescription("Cerrar sesión").performClick()
-        entrar("d.herrera", "TI / Admin")
+        entrar("d.herrera", "Administrador del sistema")
         regla.onAllNodesWithText("Vincular a incidente").onFirst().performScrollTo().performClick()
         regla.onNodeWithText("Título").performTextInput(titulo)
         regla.onNodeWithText("Descripción").performTextInput("Se revisará la consulta de este documento ficticio.")
@@ -57,7 +60,7 @@ class PantallaIncidentesTest {
         entrar("c.rojas", "Funcionario")
         regla.onNodeWithText("Cuenta bloqueada. Contacta al administrador de TI.").performScrollTo().assertExists()
         captura("cuenta-bloqueada.png")
-        entrar("d.herrera", "TI / Admin")
+        entrar("d.herrera", "Administrador del sistema")
         regla.onNodeWithText("Incidentes", substring = false).performClick()
         regla.onNodeWithText(titulo).performClick()
         motivo("Identidad y actividad de prueba verificadas")

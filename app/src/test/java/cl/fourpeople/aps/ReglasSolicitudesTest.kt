@@ -1,8 +1,13 @@
 package cl.fourpeople.aps
 
+import cl.fourpeople.aps.domain.rules.EstadoSolicitud
+import cl.fourpeople.aps.domain.rules.JornadaSolicitud
+import cl.fourpeople.aps.domain.rules.ReglasSolicitudes
+import cl.fourpeople.aps.domain.rules.SolicitudFuncionario
+import cl.fourpeople.aps.domain.rules.TipoSolicitud
+import java.time.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
-import java.time.LocalDate
 
 class ReglasSolicitudesTest {
     private fun solicitud(jornada: JornadaSolicitud = JornadaSolicitud.COMPLETA) = SolicitudFuncionario(

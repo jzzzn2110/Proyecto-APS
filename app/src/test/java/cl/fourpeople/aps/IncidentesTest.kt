@@ -1,5 +1,10 @@
 package cl.fourpeople.aps
 
+import cl.fourpeople.aps.data.local.PerfilesCompartidos
+import cl.fourpeople.aps.domain.model.AccesoCuentas
+import cl.fourpeople.aps.domain.model.EstadoIncidente
+import cl.fourpeople.aps.domain.model.EventoAuditoria
+import cl.fourpeople.aps.domain.model.ReglasIncidentes
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -18,9 +23,9 @@ class IncidentesTest {
         }
     }
     @Test fun cambiarRolOClaveNoPermiteEludirLaValidacion() {
-        assertNotNull(AccesoCuentas.errorIngreso("c.rojas", "Contraseña123#", "TI / Admin", emptySet()))
-        assertNotNull(AccesoCuentas.errorIngreso("d.herrera", "incorrecta", "TI / Admin", emptySet()))
-        assertNull(AccesoCuentas.errorIngreso("d.herrera", "Contraseña123#", "TI / Admin", emptySet()))
+        assertNotNull(AccesoCuentas.errorIngreso("c.rojas", "Contraseña123#", "Administrador del sistema", emptySet()))
+        assertNotNull(AccesoCuentas.errorIngreso("d.herrera", "incorrecta", "Administrador del sistema", emptySet()))
+        assertNull(AccesoCuentas.errorIngreso("d.herrera", "Contraseña123#", "Administrador del sistema", emptySet()))
     }
     @Test fun incidentePuedeCrearseConYSinEventos() {
         ReglasIncidentes.validar("Consulta inusual", "Consulta para investigación", "c.rojas", setOf("EV-1"), listOf(evento))

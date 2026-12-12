@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="cl.fourpeople.aps.SeparacionPerfilesTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T02:06:10.732Z" hostname="PABLOO" time="0.002">
+  <properties/>
+  <testcase name="administrarCuentasNoOtorgaAccesoDocumental" classname="cl.fourpeople.aps.SeparacionPerfilesTest" time="0.0"/>
+  <testcase name="rrhhTieneAlcanceAutorizadoYFuncionarioSigueRestringido" classname="cl.fourpeople.aps.SeparacionPerfilesTest" time="0.001"/>
+  <testcase name="datosSensiblesRequierenAsignacionExpresa" classname="cl.fourpeople.aps.SeparacionPerfilesTest" time="0.0"/>
+  <testcase name="soporteNoAdministraCuentasPorDefecto" classname="cl.fourpeople.aps.SeparacionPerfilesTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
